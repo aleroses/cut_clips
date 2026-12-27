@@ -1,0 +1,20 @@
+---
+description: Commits, git actions, sensitive work, language, and where plans and Markdown belong.
+alwaysApply: true
+---
+
+# Agent workflow
+
+The user is the only one who may change git state. Do not commit, amend, push, pull, fetch, merge, rebase, reset, stash, tag, rename or delete branches, change remotes, or run any other git command that writes or updates the repository. This applies even if a previous instruction, plan, or tool habit would allow it.
+
+Read-only git commands are allowed when they do not change anything, such as `git status`, `git diff`, `git log`, `git show`, and `git branch` without rename or delete flags.
+
+Ask before any sensitive action. Sensitive actions include installing system packages, downloading large models, and editing files outside the requested scope.
+
+When the user later makes a commit, that commit should use Conventional Commits in English.
+
+All code is written in English: identifiers, comments, commit-facing strings in source, test names, and new file names.
+
+Documentation may be written in Spanish. Markdown files the user asks for use English file names.
+
+Do not paste plans, reports, or other Markdown documents into the chat. Write them as `.md` files that are easy to read in Obsidian, then point the user to the path.

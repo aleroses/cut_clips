@@ -1,11 +1,11 @@
 ---
-description: Al añadir funcionalidad en debian, anotarla para Windows y mantener el código multiplataforma.
+description: Al añadir funcionalidad en linux, anotarla para Windows y mantener el código multiplataforma.
 alwaysApply: true
 ---
 
-# Sincronizar debian con Windows
+# Sincronizar linux con Windows
 
-Todo commit que añada funcionalidad en la rama `debian` debe agregar una entrada a `docs/PENDING_WINDOWS.md`: hash, qué hace y archivos tocados.
+Todo commit que añada funcionalidad en la rama `linux` debe agregar una entrada a `docs/PENDING_WINDOWS.md`: hash, qué hace y archivos tocados.
 
 El código nuevo es multiplataforma. Las rutas usan `pathlib` o `os.path`. Los archivos de texto se abren con UTF-8 explícito.
 

@@ -1,14 +1,14 @@
 # Pendiente para Windows
 
-Funcionalidad añadida en `debian` que falta por llevar a la rama de Windows. `origin/portability` ya tiene parte del modo película/serie y de otros arreglos. Hay que comparar antes de copiar, para no duplicar lo que esa rama ya hace y para no traer su código de Windows (DLL de mpv, `wasapi`, PowerShell).
+Funcionalidad añadida en `linux` que falta por llevar a la rama de Windows. `origin/portability` ya tiene parte del modo película/serie y de otros arreglos. Hay que comparar antes de copiar, para no duplicar lo que esa rama ya hace y para no traer su código de Windows (DLL de mpv, `wasapi`, PowerShell).
 
-La fila de generación en `debian` queda así:
+La fila de generación en `linux` queda así:
 
 `Serie: [nombre] [Serie|Película] Temporada Episodio`
 
 Temporada y episodio solo se ven en Serie.
 
-## Ya en debian
+## Ya en linux
 
 | Commit | Qué añade | Archivos |
 | --- | --- | --- |
@@ -52,4 +52,4 @@ Temporada y episodio solo se ven en Serie.
 
 Los iconos usan QtSvg. El wheel de pip y Windows ya lo traen. En Debian, si PySide6 viene de apt, hace falta `python3-pyside6.qtsvg`. Sin ese módulo la aplicación arranca y los botones quedan solo con texto.
 
-Cada commit nuevo de funcionalidad en `debian` debe añadir aquí su hash y sus archivos.
+Cada commit nuevo de funcionalidad en `linux` debe añadir aquí su hash y sus archivos.

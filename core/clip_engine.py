@@ -214,7 +214,7 @@ def _translate_gemini_batch(client, texts: list[str], target_lang: str) -> list[
         f"{_gemini_translation_instructions(target_lang)}\n\n"
         f"{_format_numbered_texts(texts)}"
     )
-    response = _gemini_generate_content(client, model=_GEMINI_MODEL, contents=prompt)
+    response = _gemini_generate_content(client, model=gemini_model_name(), contents=prompt)
     response_text = _gemini_response_text(response)
     return _parse_gemini_numbered_response(response_text, len(texts))
 
@@ -224,15 +224,42 @@ def _translate_gemini_one_by_one(client, texts: list[str], target_lang: str) -> 
     instructions = _gemini_translation_instructions(target_lang)
     for text in texts:
         prompt = f"{instructions}\n\nTraduce esta única línea:\n{text}"
-        response = _gemini_generate_content(client, model=_GEMINI_MODEL, contents=prompt)
+        response = _gemini_generate_content(client, model=gemini_model_name(), contents=prompt)
         response_text = _gemini_response_text(response)
         translations.append(response_text.strip())
     return translations
 
 
+# Change the model or API version here, or override them with GEMINI_MODEL
+# and GEMINI_API_VERSION. google-genai 3 defaults to API v1, and aliases such
+# as gemini-flash-latest are served on v1beta.
 _GEMINI_MODEL = "gemini-flash-latest"
+_GEMINI_API_VERSION = "v1beta"
 _GEMINI_SUB_BATCH_SIZE = 12
 _GEMINI_TRANSIENT_RETRY_SEC = 5
+
+
+def gemini_model_name() -> str:
+    """Model id used for translation. GEMINI_MODEL overrides the default."""
+    return (os.environ.get("GEMINI_MODEL") or _GEMINI_MODEL).strip() or _GEMINI_MODEL
+
+
+def gemini_api_version() -> str:
+    """Gemini API version. GEMINI_API_VERSION overrides the default."""
+    return (
+        os.environ.get("GEMINI_API_VERSION") or _GEMINI_API_VERSION
+    ).strip() or _GEMINI_API_VERSION
+
+
+def _gemini_client(api_key: str):
+    """Build a Gemini client that accepts current AI Studio keys, including AQ. keys."""
+    from google import genai
+    from google.genai import types
+
+    return genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(api_version=gemini_api_version()),
+    )
 
 
 def _is_gemini_transient_quota_error(exc: Exception) -> bool:
@@ -380,7 +407,7 @@ def translate_texts_gemini(texts, api_key, target_lang, cache_path):
         failed: list[str] = []
 
         if to_translate:
-            client = genai.Client(api_key=api_key)
+            client = _gemini_client(api_key)
             print(f"Traduciendo {len(to_translate)} línea(s) nueva(s) con Gemini "
                   f"(ya en caché: {len(set(texts)) - len(to_translate)})...")
             cache_dirty = _translate_gemini_texts_resilient(

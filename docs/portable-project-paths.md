@@ -1,5 +1,7 @@
 # Rutas portables en `.anki-project.json`
 
+Este es el comportamiento actual al abrir y guardar un proyecto.
+
 Un `.anki-project.json` se puede abrir en otra máquina si la carpeta del episodio viaja completa. Al abrir, las rutas se resuelven respecto al JSON. Al guardar, las rutas que están dentro de esa carpeta se escriben relativas, con `/`.
 
 La lógica está en `persistence/project_paths.py`. `load_project()` y `save_project()` la aplican en `persistence/store.py`.

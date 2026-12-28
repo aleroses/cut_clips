@@ -734,4 +734,187 @@ python3 -c "from core.naming import clip_video_filename, tsv_filename; print(cli
 # Las líneas nuevas deben recibir traducción
 ```
 
+---
+
+## Whisper como referencia cuando no hay texto externo
+
+**Fecha:** 2026-12-27
+
+### Qué se hizo
+
+- **Generar con Whisper** transcribe la pista de audio y muestra el texto del clip seleccionado.
+- Esa transcripción se usa para comparar solo si no hay un `.txt`, `.md` o `.srt` cargado con **Cargar externo…**.
+- Extraer subtítulos, abrir un `.srt` y cargar un texto externo no cambian.
+- Sin `faster-whisper`, la aplicación abre igual.
+
+### Archivos modificados
+
+- `media/whisper_transcribe.py`
+- `gui_app.py`
+- `requirements-whisper.txt`
+- `tests/test_whisper_transcribe.py`
+- `docs/04-gui.md`
+- `docs/whisper-plan.md`
+- `docs/ARQUITECTURA.md`
+- `docs/changelog.md`
+- `README.md`
+
+### Cómo probar
+
+```bash
+.venv/bin/python -m pip install -r requirements-whisper.txt
+./run_gui.sh
+# Abrir un vídeo con subtítulos y sin cargar texto externo
+# Generar con Whisper y revisar la caja marcada Whisper (Generado)
+# Cargar un .txt externo: el botón de Whisper debe quedar deshabilitado
+```
+
+---
+
+## Tiempos de Whisper alineados con el vídeo
+
+**Fecha:** 2026-12-27
+
+### Qué se hizo
+
+- La transcripción activa la detección de voz. Sin ella, en un episodio que empieza con música los tiempos de Whisper quedaban adelantados y la caja de referencia mostraba otra frase.
+- **Generar con Whisper** pasó a la misma fila que **Cargar externo…**.
+
+### Archivos modificados
+
+- `media/whisper_transcribe.py`
+- `gui_app.py`
+- `tests/test_whisper_transcribe.py`
+- `docs/04-gui.md`
+- `docs/whisper-plan.md`
+- `docs/changelog.md`
+- `docs/whisper-timing-mismatch.md`
+
+### Cómo probar
+
+```bash
+./run_gui.sh
+# Abrir el episodio, generar de nuevo con Whisper
+# La línea de 46.746–51.518 debe mostrar la frase de ese intervalo
+```
+
+---
+
+## Documentación del flujo y diagramas
+
+**Fecha:** 2026-12-27
+
+### Qué se hizo
+
+- El README describe el flujo actual del editor y muestra tres diagramas: el programa, la revisión de una oración y el origen del texto de comparación.
+- Los diagramas marcan la comparación como opcional. Guardar el proyecto también escribe el TSV, y la traducción puede correr al guardar o al exportar.
+- La documentación de la GUI, la arquitectura y el modelo de datos recoge la comparación externa y Whisper.
+- El plan de Whisper deja de decir que su `.srt` reemplaza las oraciones del editor.
+
+### Archivos modificados
+
+- `README.md`
+- `docs/images/workflow-overview.svg`
+- `docs/images/gui-review-flow.svg`
+- `docs/images/text-comparison.svg`
+- `docs/04-gui.md`
+- `docs/ARQUITECTURA.md`
+- `docs/02-current-architecture.md`
+- `docs/03-data-model.md`
+- `docs/whisper-plan.md`
+- `docs/changelog.md`
+
+### Cómo probar
+
+```bash
+# Abrir README.md y docs/04-gui.md en Obsidian o en GitHub
+# Los tres diagramas deben verse y coincidir con el flujo del editor
+```
+
+---
+
+## Ejemplos de carpetas en el README
+
+**Fecha:** 2026-12-27
+
+### Qué se hizo
+
+- El README muestra cómo quedan los archivos de una serie, con el ejemplo de Spawn, y de una película o un `.mkv` suelto.
+- El árbol antiguo, con nombres de la línea de comandos junto a los scripts, deja de presentarse como el resultado del editor.
+
+### Archivos modificados
+
+- `README.md`
+- `docs/changelog.md`
+
+### Cómo probar
+
+```bash
+# Abrir README.md
+# Working folder debe mostrar data/Spawn_S01/ y data/Ratatouille/
+```
+
+---
+
+## Tarea pendiente del lote
+
+**Fecha:** 2026-12-27
+
+### Qué se hizo
+
+- La lista de tareas anota que **Generar todos pendientes** y **Cancelar lote** todavía no funcionan y quedan para más adelante.
+
+### Archivos modificados
+
+- `docs/TASKS.md`
+- `docs/changelog.md`
+
+### Cómo probar
+
+```bash
+# Abrir docs/TASKS.md
+# La tarea 4 debe describir el lote y la cancelación como trabajo futuro
+```
+
+---
+
+## Documentación al día y tareas en docs/
+
+**Fecha:** 2026-12-27
+
+### Qué se hizo
+
+- La documentación de uso describe el editor actual: película o serie, Whisper como comparación, rutas portables, carpetas de Spawn y de un `.mkv` suelto, y el corte de un clip cada vez.
+- **Generar todos pendientes** y **Cancelar lote** quedan descritos como pendientes.
+- La lista de tareas pasó de `TASKS.md` a `docs/TASKS.md`. El índice está en `docs/README.md`.
+
+### Archivos modificados
+
+- `README.md`
+- `docs/README.md`
+- `docs/TASKS.md`
+- `docs/01-project-analysis.md`
+- `docs/02-current-architecture.md`
+- `docs/03-data-model.md`
+- `docs/04-gui.md`
+- `docs/12.1-crash-opening-media.md`
+- `docs/12.2-embedded-mpv.md`
+- `docs/20-rebuild-series-manifest.md`
+- `docs/ARQUITECTURA.md`
+- `docs/PENDING_WINDOWS.md`
+- `docs/outdated-clips-after-path-relocation.md`
+- `docs/portable-project-paths.md`
+- `docs/whisper-plan.md`
+- `docs/changelog.md`
+
+### Cómo probar
+
+```bash
+# Abrir docs/README.md y README.md
+# docs/TASKS.md debe estar en la carpeta docs
+# El lote debe aparecer como trabajo futuro
+```
+
+
+
 

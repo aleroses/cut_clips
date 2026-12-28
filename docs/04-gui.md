@@ -13,18 +13,31 @@ Desde la carpeta del proyecto, `./run_gui.sh` abre la interfaz. En Pop!_OS el do
 
 Requisitos Python (venv recomendado): PySide6, python-mpv, deepl, google-genai (`pip install -r requirements.txt`).
 
+Whisper es opcional. Sin `faster-whisper` la ventana abre y el resto de funciones sigue igual. Para transcribir:
+
+```bash
+.venv/bin/python -m pip install -r requirements-whisper.txt
+```
+
 Requisitos de sistema (Debian/Ubuntu/Pop!_OS): `ffmpeg`/`ffprobe`, `libmpv2` (o `libmpv1`), y **`libxcb-cursor0`** (Qt 6.5+ necesita este paquete para el plugin `xcb`; sin él la GUI aborta al arrancar).
 
 Los iconos usan QtSvg: en Debian por apt, `python3-pyside6.qtsvg`. El wheel de pip y Windows ya lo traen. Sin QtSvg la ventana arranca y los botones quedan solo con texto.
 
 ## Flujo principal
 
+![Flujo del programa](images/workflow-overview.svg)
+
 1. **Archivo → Abrir vídeo** — analiza el archivo con ffprobe y muestra el diálogo de pistas.
-2. **Archivo → Abrir subtítulo (.srt)** o **Extraer subtítulos del vídeo** — con opciones de parseo.
-3. Seleccionar línea → ajustar Start/End → previsualizar con mpv (A–B loop).
-4. **Generar clip** — genera WebM + MP3 en `output_files/` junto al vídeo.
-5. **Guardar proyecto** o **Exportar TSV** — si hay proveedor y clave, traduce las líneas generadas que aún no tienen traducción.
-6. **Exportar TSV** — clips ya cortados (`exported` y `outdated`).
+2. **Archivo → Abrir subtítulo (.srt)** o **Extraer subtítulos del vídeo** — con opciones de parseo. Si hay un `.srt` junto al vídeo, o una pista textual, la carga puede ser automática.
+3. Seleccionar línea → ajustar Start/End → previsualizar con mpv (A–B loop). La previsualización no escribe archivos.
+4. Comparar el texto, si hace falta. **Cargar externo…** acepta `.txt`, `.md` o `.srt`. **Generar con Whisper** solo corre cuando no hay una referencia externa cargada.
+5. **Generar clip** — genera WebM + MP3 en `output_files/` junto al vídeo.
+6. **Guardar proyecto** — escribe el `.anki-project.json` y también el TSV. Si hay proveedor y clave, traduce las líneas generadas que aún no tienen traducción.
+7. **Exportar TSV** — clips ya cortados (`exported` y `outdated`). La traducción, si está activa, corre en ese momento.
+
+![Revisión de una oración](images/gui-review-flow.svg)
+
+![Origen del texto de comparación](images/text-comparison.svg)
 
 ## Fase 3 — Análisis multimedia al abrir vídeo
 
@@ -182,7 +195,7 @@ Al guardar, las rutas que están en la carpeta del JSON se escriben relativas, c
 
 Al abrir, una ruta relativa se une a la carpeta del JSON. Una ruta absoluta antigua se usa si el archivo todavía existe; si no existe, se busca el mismo final de ruta junto al proyecto. Abrir no reescribe el JSON. El detalle está en `docs/portable-project-paths.md`.
 
-Ruta sugerida junto al vídeo: `{serie}_{S01-Ep01}.anki-project.json`
+Ruta sugerida junto al vídeo: `{serie}_{S01E01}.anki-project.json`. Una película usa `{nombre}.anki-project.json`.
 
 ## Fase 10 — Naming CLI y padding al generar
 
@@ -198,18 +211,18 @@ Panel **Generación (FFmpeg)**:
 `cut_clips.py` sigue el formato histórico `S01-Ep01`. La ventana usa `S01E01`, o ningún episodio si es una película; ver «Película y serie».
 
 ```text
-{serie}_{S01-Ep01}_Line_{id:04d}.webm
-{serie}_{S01-Ep01}_Line_{id:04d}.mp3
+{serie}_{S01E01}_Line_{id:04d}.webm
+{serie}_{S01E01}_Line_{id:04d}.mp3
 ```
 
-Ejemplo: `Spawn_Anki_Video_S01-Ep01_Line_0003.webm`
+Ejemplo: `Todd_McFarlanes_Spawn_S01E04_Line_0547.webm`. El TSV conserva los espacios del título del contenedor: `Todd_McFarlanes_Spawn_S01E05_Souls in the Balance_anki.tsv`.
 
 ### Padding
 
 - La **previsualización mpv** usa los tiempos Start/End del diálogo (sin padding).
 - **Generar clip** aplica padding respetando límites de la línea anterior/siguiente
   (misma lógica que `compute_padded_windows()` en el CLI).
-- El TSV exportado referencia los nombres CLI y la etiqueta de episodio.
+- El TSV exportado usa los nombres de la ventana y la etiqueta compacta del episodio.
 
 ## Película y serie
 
@@ -247,6 +260,16 @@ python3 tools/rebuild_series_manifest.py --series-dir /ruta/a/la/serie --series-
 
 **Cargar externo** acepta `.txt`, `.md` y `.srt`.
 
+### Whisper, solo sin texto externo
+
+En **Texto y referencia**, **Generar con Whisper** está en la misma fila que **Cargar externo…**. Transcribe la pista de audio elegida y escribe `{video}.whisper.srt` junto al vídeo. Ese nombre no lo carga el buscador de subtítulos sidecar. La transcripción usa detección de voz para que los tiempos de cada frase coincidan con el vídeo.
+
+El texto generado aparece debajo de la línea seleccionada, con la marca **Whisper (Generado)**, y se compara con el clip igual que un `.srt` de referencia. No reemplaza las oraciones del editor.
+
+Whisper solo funciona cuando no hay un `.txt`, `.md` o `.srt` cargado con **Cargar externo…**. Si esa referencia ya está cargada, el botón queda deshabilitado. Extraer subtítulos, abrir un `.srt` y cargar un texto externo siguen igual.
+
+La transcripción corre en segundo plano y se puede cancelar. Si se cancela, no se carga un `.srt` a medias. El modelo por defecto es `small`, en CPU. La primera vez puede descargar el modelo; en este equipo el modelo `small` ya estaba en caché.
+
 ## Fase 11 — Detección OUTDATED (fingerprint)
 
 Tras **Generar clip**, se guarda un `generation_fingerprint` con tiempos,
@@ -259,7 +282,7 @@ Cambiar de máquina o de carpeta no los marca desactualizados: al abrir se reubi
 | Estado | Lista | Significado |
 |--------|-------|-------------|
 | `pending` / `preview` | Visible | Sin generar o solo previsualizado |
-| `exported` | Oculto (contador en cabecera) | Archivos coinciden con la config |
+| `exported` | Visible, con `[✓]` | Archivos coinciden con la config |
 | `outdated` | Visible `[OUTDATED]` | Archivos en disco ya no coinciden |
 
 - Regenera con **Generar clip** para actualizar el fingerprint.
@@ -267,14 +290,7 @@ Cambiar de máquina o de carpeta no los marca desactualizados: al abrir se reubi
 
 ## Fase 12 — Generación por lotes y cancelación
 
-| Control | Efecto |
-|---------|--------|
-| **⚡ Generar todos pendientes** | Una pasada FFmpeg (`run_batch`) para pending, preview y outdated |
-| **Cancelar lote** | Termina ffmpeg en curso; conserva clips ya escritos |
-
-- Diálogo previo: omitir archivos existentes o **sobrescribir**.
-- Barra de progreso indeterminada durante la decodificación.
-- Durante el lote, «Generar clip» individual queda deshabilitado.
+Los botones **Generar todos pendientes** y **Cancelar lote** están en la ventana, pero todavía no funcionan. El corte que se usa es **Generar clip**, de uno en uno. El trabajo futuro está en `TASKS.md`.
 
 ## Fase 13 — Edición, lista y layout
 
@@ -334,9 +350,6 @@ python3 -m venv .venv
 
 El vídeo se reproduce en el panel negro izquierdo (requiere `python-mpv` + `libmpv`).
 
-## Próximas fases GUI
+## Trabajo pendiente
 
-| Fase | Funcionalidad |
-|------|----------------|
-| 13 | Edición de texto, dividir clip, lista con [✓], scroll panel izquierdo |
-| 14+ | Otras fases posteriores |
+La edición de texto, dividir clip, la lista con `[✓]`, la traducción y Whisper ya forman parte del editor. Lo que falta está en `TASKS.md`: corte solo de audio, yt-dlp, la pestaña de Whisper y el lote.

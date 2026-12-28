@@ -18,12 +18,31 @@ La rama `linux` tiene cambios que todavía no están en la rama de Windows. La l
 ## Key Features
 
 - Precise video and audio clip cutting.
-- `.srt` subtitle processing.
-- Manual timestamp and subtitle text adjustment through a `.csv` file.
+- `.srt` subtitle processing, including extraction from the video.
+- GUI review of timings and sentence text, with mpv preview.
+- Optional comparison against an external `.txt`, `.md`, or `.srt`.
+- Optional local Whisper transcription when no external reference is loaded.
+- Project save and reopen through `.anki-project.json`.
 - Automatic subtitle translation using DeepL or Gemini.
 - Anki-compatible TSV generation.
 - Sequential clip numbering across episodes.
 - Translation caching to avoid translating the same content repeatedly.
+
+## Workflow
+
+The usual path is the graphical editor. Open a video, load its subtitles, review each sentence, optionally compare the text, cut the clips, and export a TSV for Anki.
+
+![Program flow from video to Anki TSV](docs/images/workflow-overview.svg)
+
+Each sentence is reviewed on its own. Preview plays the interval and does not write files. **Generate clip** writes the `.webm` and `.mp3`.
+
+![Review one sentence before cutting](docs/images/gui-review-flow.svg)
+
+The sentence list comes from the video subtitles or an opened `.srt`. Comparison text is separate. An external file is used when one is loaded. Whisper runs only when no external `.txt`, `.md`, or `.srt` is loaded, and it does not replace the sentence list.
+
+![How comparison text is chosen](docs/images/text-comparison.svg)
+
+The CLI path remains available: inspect the media, extract or open an `.srt`, review a CSV, then cut with `cut_clips.py`.
 
 ## Requirements
 
@@ -59,6 +78,14 @@ python3 -m venv .venv
 
 `requirements.txt` installs `deepl`, `google-genai`, `PySide6`, and `python-mpv`.
 
+Optional local transcription, only when no external reference text is loaded:
+
+```bash
+.venv/bin/python -m pip install -r requirements-whisper.txt
+```
+
+The GUI still starts if that package is missing.
+
 > Prefer a virtual environment. Installing with system `pip … --break-system-packages` works but mixes project packages into the OS Python.
 
 Quick GUI start after setup, from the project directory:
@@ -75,9 +102,10 @@ On Pop!_OS a double-click opens `run_gui.sh` in an editor. From the project fold
 ```bash
 .
 ├── core/                  # Shared logic (parser, clip engine, naming)
-├── media/                 # ffprobe analysis and subtitle extraction
+├── media/                 # ffprobe analysis, subtitle extraction, optional Whisper
 ├── persistence/           # Project/episode/clip model (JSON save/load)
-├── docs/                  # Architecture, data model, changelog
+├── ui/                    # Dialogs, theme, icons, mpv embed
+├── docs/                  # Current behavior, diagrams, and docs/TASKS.md
 ├── cut_clips.py           # CLI: CSV + video → clips + TSV
 ├── parse_srt_preview.py   # CLI: SRT → preview CSV
 ├── inspect_media.py       # CLI: analyze tracks, extract subtitles
@@ -85,6 +113,7 @@ On Pop!_OS a double-click opens `run_gui.sh` in an editor. From the project fold
 ├── run_gui.sh             # Launch GUI with the project .venv
 ├── data/                  # Empty in git; optional place for videos
 ├── requirements.txt
+├── requirements-whisper.txt
 └── README.md
 ```
 
@@ -94,7 +123,65 @@ Put a series in `data/Serie/SxxExx/` and a movie in `data/Pelicula/`. The reposi
 
 A series writes `series_manifest.json` in the parent of the episode, for example `data/Serie/`. If the episode folder is named `data`, or its parent is the project root, the file stays inside the episode folder. It is never written in the project root. A movie does not read or write that file, in any folder.
 
-Keep the `.anki-project.json` in the episode folder with the video, subtitles, and `output_files/`. Saving writes those paths relative to the JSON. Opening an older project relocates missing absolute paths to that folder. See [docs/portable-project-paths.md](docs/portable-project-paths.md).
+Keep the `.anki-project.json` in the same folder as the video, subtitles, and `output_files/`. Saving writes those paths relative to the JSON. Opening an older project relocates missing absolute paths to that folder. See [docs/portable-project-paths.md](docs/portable-project-paths.md).
+
+The editor writes clips as `.webm` and `.mp3` in `output_files/`. Saving the project also writes the TSV and `translations_cache.json` next to the `.anki-project.json`. Clip numbers in a series continue from one episode to the next. A movie starts at `Line_0001` and does not use a season or episode label.
+
+### Series example: Spawn
+
+This is the layout of a series already in progress. `series_manifest.json` sits in the season folder and stores the last clip number. Each episode keeps its own video, project, TSV, and clips.
+
+```text
+data/Spawn_S01/
+├── series_manifest.json
+├── S01E04/
+│   ├── Todd.McFarlanes.Spawn.S01E04.1080p.HMAX.WEB-DL.DD2.0.H.264-SLiGNOME.mkv
+│   ├── Todd.McFarlanes.Spawn.S01E04.1080p.HMAX.WEB-DL.DD2.0.H.264-SLiGNOME.track2.srt
+│   ├── S01E04_Dominoes.txt
+│   ├── Todd_McFarlanes_Spawn_S01E04.anki-project.json
+│   ├── translations_cache.json
+│   ├── Todd_McFarlanes_Spawn_S01E04_Dominoes_anki.tsv
+│   └── output_files/
+│       ├── Todd_McFarlanes_Spawn_S01E04_Line_0547.webm
+│       ├── Todd_McFarlanes_Spawn_S01E04_Line_0547.mp3
+│       └── ...
+└── S01E05/
+    ├── Todd.McFarlanes.Spawn.S01E05.1080p.HMAX.WEB-DL.DD2.0.H.264-SLiGNOME.mkv
+    ├── Todd.McFarlanes.Spawn.S01E05.1080p.HMAX.WEB-DL.DD2.0.H.264-SLiGNOME.track2.srt
+    ├── Todd.McFarlanes.Spawn.S01E05.1080p.HMAX.WEB-DL.DD2.0.H.264-SLiGNOME.whisper.srt
+    ├── Todd_McFarlanes_Spawn_S01E05.anki-project.json
+    ├── Todd_McFarlanes_Spawn_S01E05_Souls in the Balance_anki.tsv
+    └── output_files/
+        ├── Todd_McFarlanes_Spawn_S01E05_Line_0709.webm
+        ├── Todd_McFarlanes_Spawn_S01E05_Line_0709.mp3
+        └── ...
+```
+
+`S01E04_Dominoes.txt` is an optional external reference. The `.track2.srt` file is the subtitle track extracted from the video. `{video}.whisper.srt` appears only after **Generate with Whisper**, and it is used for comparison. The `.anki-project.json` and TSV appear when the episode is saved. `translations_cache.json` appears beside the project when a translation is stored. The container title is inserted before `_anki.tsv` with its spaces kept, as in `Todd_McFarlanes_Spawn_S01E04_Dominoes_anki.tsv` and `Todd_McFarlanes_Spawn_S01E05_Souls in the Balance_anki.tsv`.
+
+**Generate all pending** and **Cancel batch** are visible, but they are not working yet. Cut clips one at a time with **Generate clip**. The pending work is in [docs/TASKS.md](docs/TASKS.md).
+
+### Movie or single MKV example
+
+A movie, or any single `.mkv` without `SxxExx` in the name, lives in its own folder. There is no `series_manifest.json`, and the clip names have no episode label.
+
+```text
+data/Ratatouille/
+├── Ratatouille.mkv
+├── Ratatouille.track2.srt
+├── Ratatouille.anki-project.json
+├── translations_cache.json
+├── Ratatouille_anki.tsv
+└── output_files/
+    ├── Ratatouille_Line_0001.webm
+    ├── Ratatouille_Line_0001.mp3
+    ├── Ratatouille_Line_0002.webm
+    └── Ratatouille_Line_0002.mp3
+```
+
+If the movie file has a container title, the TSV becomes `Ratatouille_Title_anki.tsv`. Spaces in that title stay in the file name. The same layout works for any one-off video: one folder, one project, one `output_files/`, and one TSV.
+
+The rest of the current documentation is in [docs/README.md](docs/README.md).
 
 ## 0. Inspect Media (recommended first step)
 
@@ -115,9 +202,9 @@ Use the absolute stream index shown in the report (`abs=N`), not the relative au
 
 ## Graphical editor (gui_app.py)
 
-An experimental PySide6 GUI lets you review subtitle timings, preview segments
-with mpv (A–B loop), merge/delete lines, cut individual clips, and export TSV —
-without editing CSV in LibreOffice.
+The PySide6 editor is the usual way to review subtitle timings, preview segments
+with mpv (A–B loop), merge or delete lines, cut individual clips, and export TSV.
+The diagrams in [Workflow](#workflow) show that path.
 
 ```bash
 ./run_gui.sh
@@ -130,11 +217,14 @@ On Pop!_OS, double-clicking the script opens the source. Run `./run_gui.sh` in t
 
 Flow: **File → Open video** → review track dialog (ffprobe) →
 **Open subtitle (.srt)** or **Extract subtitles from video** (with parser options) →
-adjust times → **Cut** → **Export TSV**.
+review times and text → optional comparison → **Generate clip** →
+**Save project** or **Export TSV**.
+
+In **Text and reference**, **Load external…** compares the selected line with a `.txt`, `.md`, or `.srt`. **Generate with Whisper** sits on the same row. It transcribes the selected audio track to `{video}.whisper.srt` and uses that text for comparison only when no external reference is loaded. Whisper does not replace the sentence list. Details are in [docs/04-gui.md](docs/04-gui.md).
 
 Requires PySide6, python-mpv, libmpv, and `libxcb-cursor0`. Preview works without
 cutting. Translation is optional: choose DeepL or Gemini, then save the project
-or export the TSV.
+or export the TSV. Cutting a clip does not translate it.
 
 ## 1. Extract Subtitles and Create the Preview File
 
@@ -287,32 +377,23 @@ There is no need to regenerate clips that are already correct.
 
 ## Project Structure After Processing
 
-After processing an episode, the directory structure will look similar to this:
+The editor layout is in [Working folder](#working-folder): a Spawn series under `data/Spawn_S01/`, and a movie or single `.mkv` under its own folder.
 
-```bash
-.
-├── cut_clips.py
-├── episodio_info.json
-├── output_files 👈🏼👀👇🏼
-│   ├── Todd_McFarlanes_Spawn_Anki_Video_S01-Ep01_Line_0001.webm
-│   ├── Todd_McFarlanes_Spawn_Anki_Video_S01-Ep01_Line_0002.webm
-│   ├── Todd_McFarlanes_Spawn_Anki_Video_S01-Ep01_Line_0003.webm
-│   ├── Todd_McFarlanes_Spawn_Anki_Video_S01-Ep01_Line_.....webm
-│   ├── Todd_McFarlanes_Spawn_Anki_Video_S01-Ep01_Line_.....webm
-│   ├── Todd_McFarlanes_Spawn_Anki_Video_S01-Ep01_Line_0048.webm
-│   ├── Todd_McFarlanes_Spawn_Anki_Video_S01-Ep01_Line_0049.webm
-│   └── Todd_McFarlanes_Spawn_Anki_Video_S01-Ep01_Line_0050.webm
-├── parse_srt_preview.py
-├── S01E01_preview.csv
-├── S01E01.srt
-├── Todd_McFarlanes_Spawn_Anki_Video_S01-Ep01_anki.tsv
-├── Todd_McFarlanes_Spawn_Anki_Video_translations_cache.json
-└── Todd.McFarlanes.Spawn.S01E01.1080p.HMAX.WEB-DL.DD2.0.H.264-SLiGNOME.mkv
+The command-line path still writes next to the files you pass it. Those clip names keep the older `S01-Ep01` label:
+
+```text
+output_files/
+├── Todd_McFarlanes_Spawn_Anki_Video_S01-Ep01_Line_0001.webm
+├── Todd_McFarlanes_Spawn_Anki_Video_S01-Ep01_Line_0001.mp3
+└── ...
+S01E01.srt
+S01E01_preview.csv
+Todd_McFarlanes_Spawn_Anki_Video_S01-Ep01_anki.tsv
 ```
 
-## Workflow
+## CLI workflow
 
-The overall workflow is:
+The diagrams in [Workflow](#workflow) describe the editor. The command-line path is:
 
 ```text
 Video (.mkv)
@@ -326,16 +407,14 @@ Preview and manual correction
      ▼
 CSV (.csv)
      │
-     ├──────────────► DeepL or Gemini translation
-     │
      ▼
 Clip generation
      │
      ├──► Video (.webm)
-     └──► Audio
+     └──► Audio (.mp3)
      │
      ▼
 TSV for Anki
 ```
 
-The generated TSV file contains the information required to import the clips and text into Anki.
+CLI `--translate` uses DeepL. The GUI can translate with DeepL or Gemini when the project is saved or the TSV is exported. The generated TSV contains the information required to import the clips and text into Anki.

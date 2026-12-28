@@ -21,7 +21,7 @@ Project
 | `last_clip_id` | int | Último ID de clip usado (numeración global) |
 | `episodes` | Episode[] | Episodios del proyecto |
 
-Archivo sugerido: `{series}_{episode_label}.anki-project.json`
+Archivo sugerido por la ventana: `{series}_{S01E01}.anki-project.json`. Una película usa `{nombre}.anki-project.json`.
 
 ## Episode
 
@@ -29,14 +29,15 @@ Archivo sugerido: `{series}_{episode_label}.anki-project.json`
 |-------|------|-------------|
 | `video_path` | string | Ruta al MKV/MP4. Relativa al JSON si el archivo está en su carpeta. |
 | `season`, `episode` | int | Valores estructurados |
-| `episode_label` | string | Ej. `S01-Ep01` (via `core/naming`) |
-| `episode_title` | string | Título para columna TSV |
+| `episode_label` | string | Etiqueta interna, por ejemplo `S01-Ep04`. Los archivos de la ventana usan la forma compacta `S01E04`. |
+| `media_kind` | string | `series` o `movie`. Un JSON antiguo sin este campo se lee como serie. |
+| `episode_title` | string | Título del contenedor. Se inserta en el TSV y conserva sus espacios. |
 | `subtitle_path` | string | SRT externo, si aplica. Misma regla de ruta portable que el vídeo. |
 | `subtitle_track_index` | int? | Índice absoluto ffprobe |
 | `subtitle_language` | string | Código idioma |
 | `audio_track`, `video_track` | int | Índices relativos FFmpeg |
 | `padding_start`, `padding_end` | float | Segundos |
-| `media_info` | object | Salida resumida de ffprobe |
+| `media_info` | object | Salida resumida de ffprobe. Puede incluir `gui_reference_map` con la referencia de comparación, incluida la ruta de un `.srt` externo o de `{video}.whisper.srt`. |
 | `subtitles` | SubtitleCue[] | Bloques de subtítulo |
 | `clips` | Clip[] | Clips de estudio |
 | `translation` | TranslationConfig | Proveedor e idioma (sin API key) |
@@ -71,7 +72,7 @@ Archivo sugerido: `{series}_{episode_label}.anki-project.json`
 |--------|-------------|
 | `pending` | Sin generar |
 | `modified` | Editado, no generado o pendiente de regenerar |
-| `preview` | Previsualizado (fase posterior) |
+| `preview` | Previsualizado con mpv, sin archivos |
 | `generated` | Archivos generados con fingerprint actual |
 | `outdated` | Generado pero la config cambió |
 | `error` | Falló el procesamiento |
@@ -99,8 +100,8 @@ from persistence import Project, save_project, load_project
 from persistence.builders import new_project, clips_from_subtitles
 
 project = new_project(series_name="MySeries", season=1, episode=1)
-save_project(project, "MySeries_S01-Ep01.anki-project.json")
-project = load_project("MySeries_S01-Ep01.anki-project.json")
+save_project(project, "MySeries_S01E01.anki-project.json")
+project = load_project("MySeries_S01E01.anki-project.json")
 ```
 
 Escritura atómica: `save_project()` escribe a un archivo temporal y renombra.

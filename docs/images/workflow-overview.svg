@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="700" viewBox="0 0 920 700" role="img" aria-labelledby="title desc">
+  <title id="title">cut_clips workflow</title>
+  <desc id="desc">From a video to Anki clips and a TSV, with optional text comparison and translation.</desc>
+  <rect width="920" height="700" rx="16" fill="#1E1E2E"/>
+  <text x="36" y="42" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700">Program flow</text>
+  <text x="36" y="66" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="13">The GUI is the usual path. Comparison and translation are optional.</text>
+
+  <rect x="36" y="92" width="200" height="64" rx="10" fill="#29315A" stroke="#43CCEA" stroke-width="1.5"/>
+  <text x="136" y="120" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700">1. Open video</text>
+  <text x="136" y="140" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">ffprobe track dialog</text>
+
+  <rect x="280" y="92" width="220" height="64" rx="10" fill="#29315A" stroke="#43CCEA" stroke-width="1.5"/>
+  <text x="390" y="120" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700">2. Load subtitles</text>
+  <text x="390" y="140" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">sidecar, extract, or open .srt</text>
+
+  <rect x="544" y="92" width="160" height="64" rx="10" fill="#29315A" stroke="#43CCEA" stroke-width="1.5"/>
+  <text x="624" y="120" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700">3. Sentences</text>
+  <text x="624" y="140" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">grouped dialogue lines</text>
+
+  <rect x="748" y="92" width="136" height="64" rx="10" fill="#29315A" stroke="#43CCEA" stroke-width="1.5"/>
+  <text x="816" y="120" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700">4. Review</text>
+  <text x="816" y="140" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">times and text</text>
+
+  <path d="M236 124 H280" stroke="#43CCEA" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M500 124 H544" stroke="#43CCEA" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M704 124 H748" stroke="#43CCEA" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="250" y="210" width="420" height="150" rx="12" fill="#28283C" stroke="#3A3A52"/>
+  <text x="460" y="238" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700">5. Optional comparison</text>
+  <text x="460" y="260" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">Does not replace the sentence list</text>
+
+  <rect x="274" y="278" width="176" height="58" rx="8" fill="#29315A" stroke="#E4F34A"/>
+  <text x="362" y="302" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="700">Load external</text>
+  <text x="362" y="320" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="11">.txt, .md, or .srt</text>
+
+  <rect x="470" y="278" width="176" height="58" rx="8" fill="#29315A" stroke="#43CCEA"/>
+  <text x="558" y="302" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="700">Generate with Whisper</text>
+  <text x="558" y="320" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="11">only if no external text</text>
+
+  <path d="M816 156 V185 H460 V210" stroke="#43CCEA" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M816 156 V400 H260 V430" stroke="#42E66C" stroke-width="2" fill="none" marker-end="url(#arrowGreen)"/>
+  <text x="828" y="280" fill="#42E66C" font-family="DejaVu Sans, sans-serif" font-size="12">skip</text>
+
+  <rect x="160" y="430" width="200" height="64" rx="10" fill="#29315A" stroke="#42E66C" stroke-width="1.5"/>
+  <text x="260" y="458" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700">6. Generate clips</text>
+  <text x="260" y="478" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">.webm and .mp3</text>
+
+  <rect x="400" y="430" width="200" height="64" rx="10" fill="#29315A" stroke="#42E66C" stroke-width="1.5"/>
+  <text x="500" y="458" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700">7. Save project</text>
+  <text x="500" y="478" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">also writes the TSV</text>
+
+  <rect x="640" y="430" width="200" height="64" rx="10" fill="#29315A" stroke="#42E66C" stroke-width="1.5"/>
+  <text x="740" y="458" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700">8. Export TSV</text>
+  <text x="740" y="478" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">ready for Anki</text>
+
+  <path d="M460 360 V400 H260 V430" stroke="#42E66C" stroke-width="2" fill="none" marker-end="url(#arrowGreen)"/>
+  <path d="M360 462 H400" stroke="#42E66C" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <path d="M600 462 H640" stroke="#42E66C" stroke-width="2" marker-end="url(#arrowGreen)"/>
+
+  <rect x="250" y="560" width="420" height="88" rx="12" fill="#28283C" stroke="#3A3A52"/>
+  <text x="460" y="594" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700">Optional translation</text>
+  <text x="460" y="618" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">DeepL or Gemini, on save or TSV export</text>
+  <text x="460" y="636" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">only for clips already generated</text>
+  <path d="M500 494 V560" stroke="#AEA4BF" stroke-width="2" marker-end="url(#arrowMuted)"/>
+  <path d="M740 494 V604 H670" stroke="#AEA4BF" stroke-width="2" fill="none" marker-end="url(#arrowMuted)"/>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#43CCEA"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#42E66C"/>
+    </marker>
+    <marker id="arrowMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#AEA4BF"/>
+    </marker>
+  </defs>
+</svg>

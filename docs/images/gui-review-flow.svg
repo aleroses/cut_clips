@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="470" viewBox="0 0 920 470" role="img" aria-labelledby="title desc">
+  <title id="title">GUI review flow</title>
+  <desc id="desc">Select a sentence, preview it, adjust times, optionally compare text, then cut the clip.</desc>
+  <rect width="920" height="470" rx="16" fill="#1E1E2E"/>
+  <text x="36" y="42" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700">Review one sentence</text>
+  <text x="36" y="66" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="13">Preview does not write files. Comparison is optional. Cutting writes the clip.</text>
+
+  <rect x="36" y="100" width="180" height="88" rx="10" fill="#29315A" stroke="#43CCEA"/>
+  <text x="126" y="136" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700">Select a line</text>
+  <text x="126" y="158" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">pending sentence</text>
+
+  <rect x="250" y="100" width="180" height="88" rx="10" fill="#29315A" stroke="#43CCEA"/>
+  <text x="340" y="136" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700">Preview A–B</text>
+  <text x="340" y="158" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">mpv loop, no cut</text>
+
+  <rect x="464" y="100" width="180" height="88" rx="10" fill="#29315A" stroke="#43CCEA"/>
+  <text x="554" y="136" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700">Adjust Start/End</text>
+  <text x="554" y="158" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">and edit the text</text>
+
+  <rect x="678" y="100" width="206" height="88" rx="10" fill="#29315A" stroke="#E4F34A"/>
+  <text x="781" y="132" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700">Compare reference</text>
+  <text x="781" y="152" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">optional</text>
+  <text x="781" y="170" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">external text or Whisper</text>
+
+  <path d="M216 144 H250" stroke="#43CCEA" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M430 144 H464" stroke="#43CCEA" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M644 144 H678" stroke="#E4F34A" stroke-width="2" marker-end="url(#arrowGold)"/>
+
+  <rect x="150" y="280" width="280" height="100" rx="10" fill="#29315A" stroke="#42E66C"/>
+  <text x="290" y="322" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700">Generate clip</text>
+  <text x="290" y="346" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">writes .webm and .mp3</text>
+
+  <rect x="490" y="280" width="280" height="100" rx="10" fill="#29315A" stroke="#42E66C"/>
+  <text x="630" y="322" text-anchor="middle" fill="#F2F0F7" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700">Next pending line</text>
+  <text x="630" y="346" text-anchor="middle" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">or generate all pending</text>
+
+  <path d="M554 188 V240 H290 V280" stroke="#42E66C" stroke-width="2" fill="none" marker-end="url(#arrowGreen)"/>
+  <path d="M781 188 V240 H290" stroke="#E4F34A" stroke-width="2" fill="none"/>
+  <path d="M430 330 H490" stroke="#42E66C" stroke-width="2" marker-end="url(#arrowGreen)"/>
+
+  <text x="36" y="430" fill="#AEA4BF" font-family="DejaVu Sans, sans-serif" font-size="12">Merge, split, or delete stays on the sentence list. Undo is in the Edit menu.</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#43CCEA"/>
+    </marker>
+    <marker id="arrowGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#E4F34A"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#42E66C"/>
+    </marker>
+  </defs>
+</svg>

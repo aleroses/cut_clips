@@ -1,13 +1,13 @@
 # Tareas pendientes
 
-Lista de funciones nuevas. No forman parte del comportamiento actual.
+Lista de trabajo futuro. Incluye funciones nuevas y partes de la interfaz que todavía no funcionan.
 
 ## Reglas
 
 - No cambiar funciones ni características que ya funcionan.
 - No modificar código que ya hace su trabajo, salvo el punto de entrada mínimo para abrir una pestaña nueva.
 - El diseño de cada pestaña está por ver. Se pueden proponer opciones, pero no se implementa un diseño hasta que se autorice.
-- Se pueden añadir más tareas aquí. Por ahora solo estas tres.
+- Se pueden añadir más tareas aquí.
 
 ## Pestañas
 
@@ -44,3 +44,17 @@ En la pestaña de Whisper, generar subtítulos cuando los que vienen con el arch
 
 - El resultado debe poder usarse como el `.srt` del editor.
 - La herramienta concreta (Whisper u otra) y dónde queda el archivo generado se deciden con el diseño de esa pestaña.
+
+La primera versión de Whisper ya está en el editor, como referencia de comparación cuando no hay texto externo. Esa pestaña sigue pendiente.
+
+### 4. Generar todos los pendientes y cancelar el lote
+
+**Generar todos pendientes** y **Cancelar lote** todavía no funcionan. Quedan para más adelante. Hasta entonces, el corte que se usa es **Generar clip**, de uno en uno.
+
+Cuando se retome:
+
+- **Generar todos pendientes** debe cortar los clips `pending`, `preview` y `outdated`, con el mismo resultado que generar cada uno a mano: `.webm` y `.mp3` en `output_files/`, nombres correctos y estado exportado.
+- El diálogo puede seguir ofreciendo omitir archivos que ya existen o sobrescribirlos.
+- **Cancelar lote** debe detener el trabajo en curso. Los clips ya escritos se conservan. Los que no llegaron a generarse vuelven a su estado anterior.
+- Mientras el lote corre, **Generar clip** individual sigue bloqueado.
+- Hay que comprobarlo con un episodio real, no solo con el código ya escrito.

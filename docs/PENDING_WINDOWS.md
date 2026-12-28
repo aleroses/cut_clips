@@ -51,6 +51,8 @@ Temporada y episodio solo se ven en Serie.
 
 - Opcional: ofrecer ocultar o filtrar líneas sin audio, del tipo «Captions made possible by...», al abrir un vídeo.
 - Escape de campos del TSV con `csv.writer`.
+- **Generar todos pendientes** y **Cancelar lote** no funcionan. El detalle está en `TASKS.md`.
+- Whisper como referencia de comparación está en `linux` sin commit. Su fila se añade aquí cuando exista el hash.
 
 Los iconos usan QtSvg. El wheel de pip y Windows ya lo traen. En Debian, si PySide6 viene de apt, hace falta `python3-pyside6.qtsvg`. Sin ese módulo la aplicación arranca y los botones quedan solo con texto.
 

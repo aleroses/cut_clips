@@ -1,5 +1,7 @@
 # Clips marcados desactualizados al reubicar rutas
 
+El fallo de este documento ya está corregido. Abrir un proyecto en otra carpeta no marca los clips como desactualizados solo por la ruta del vídeo.
+
 Al abrir `Todd_McFarlanes_Spawn_S01E04.anki-project.json` después del primer cambio de rutas portables, la lista mostró **114 desactualizadas**. En el JSON seguían **114 generadas** y **115 pendientes**. El archivo no se había guardado: la fecha seguía siendo 2026-10-23. El estado falso existía solo en la sesión de la GUI.
 
 Ese marcado ya no ocurre. Al cargar, también se reubica `generation_fingerprint.video_path`. Tras reabrir S01E04, la comprobación dejó 113 generadas y 1 desactualizada: la línea cuyo texto sí difiere.

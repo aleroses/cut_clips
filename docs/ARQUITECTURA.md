@@ -291,7 +291,8 @@ Definido en `persistence/models.py`. Escritura atómica en `persistence/store.py
 |-------|-------------|
 | `video_path` | Ruta al vídeo fuente. Relativa al JSON si el archivo está en su carpeta. |
 | `season`, `episode` | Números de temporada/episodio |
-| `episode_label` | Etiqueta tipo `S01-Ep01` |
+| `media_kind` | `series` o `movie`. Un JSON antiguo sin el campo se lee como serie. |
+| `episode_label` | Etiqueta interna tipo `S01-Ep04`. Los nombres de archivo de la ventana usan `S01E04`. |
 | `episode_title` | Título extraído del contenedor |
 | `subtitle_path` | Ruta al .srt externo (si aplica) |
 | `subtitle_track_index` | Índice absoluto ffprobe de pista embebida |
@@ -310,6 +311,7 @@ Definido en `persistence/models.py`. Escritura atómica en `persistence/store.py
 |-------|-----------|
 | `gui_parser_options` | Opciones de `ParserOptions` (offset, scale, shift, trims, filtros, language) |
 | `gui_clips_extra` | Dict `{clip_id: {preview_start, preview_end}}` para clips en status preview |
+| `gui_reference_map` | Referencia de comparación, incluida la ruta de un `.srt` externo o de `{video}.whisper.srt` |
 
 ### 4.2 Objeto `Clip` persistido
 
@@ -546,6 +548,18 @@ Layout: `QSplitter` horizontal — **panel izquierdo** (scroll) + **panel derech
 |---------|----------|-------------|--------|
 | Editor | `segment_text_edit` | `textChanged` → `_on_segment_text_changed()` | Actualiza `seg["text"]` inmediatamente; undo; refresca etiqueta en lista |
 
+#### Grupo «Texto y referencia»
+
+| Control | Variable | Conectado a | Efecto |
+|---------|----------|-------------|--------|
+| Texto de la oración | `segment_text_edit` | `textChanged` → `_on_segment_text_changed()` | Edita el diálogo del clip seleccionado |
+| Referencia | `reference_text_display` | solo lectura | Muestra el texto comparado de la línea. Se oculta si no hay referencia. |
+| Marca Whisper | `whisper_badge` | solo lectura | Visible cuando la referencia salió de Whisper |
+| Generar con Whisper | `whisper_generate_btn` | `generate_whisper_reference()` | Transcribe la pista de audio a `{video}.whisper.srt` y la usa para comparar. Deshabilitado si ya hay un `.txt`, `.md` o `.srt` externo. |
+| Cargar externo… | `load_reference_btn` | `load_external_reference_text()` | Carga `.txt`, `.md` o `.srt` y compara. No reemplaza las oraciones del editor. |
+
+Los dos botones están en la misma fila. Whisper escribe el SRT con detección de voz para conservar los tiempos del vídeo. El detalle del desfase corregido está en `docs/whisper-timing-mismatch.md`.
+
 #### Grupo «Generación (FFmpeg — crea archivos)»
 
 | Control | Variable | Conectado a | Efecto |
@@ -554,8 +568,8 @@ Layout: `QSplitter` horizontal — **panel izquierdo** (scroll) + **panel derech
 | Padding inicio | `padding_start_spin` (0–30 s) | `valueChanged` → `_on_padding_changed()` | `self.padding_start`; re-evalúa outdated |
 | Padding final | `padding_end_spin` | idem | `self.padding_end` |
 | Generar clip | `generate_btn` | `generate_selected_clip()` | `CutTask` en thread pool → `_on_cut_finished()` → status `exported` |
-| Generar todos pendientes | `batch_generate_btn` | `generate_all_pending()` | `BatchGenerateTask` → progreso en `batch_progress` |
-| Cancelar lote | `batch_cancel_btn` | `cancel_batch_generation()` | Cancela vía `BatchCancelToken` |
+| Generar todos pendientes | `batch_generate_btn` | `generate_all_pending()` | Visible. Todavía no funciona. Ver `TASKS.md`. |
+| Cancelar lote | `batch_cancel_btn` | `cancel_batch_generation()` | Visible. Todavía no funciona. Ver `TASKS.md`. |
 | Barra progreso | `batch_progress` | (pasiva) | Visible durante batch |
 
 #### Grupo «Traducción (opcional)»
@@ -649,3 +663,4 @@ Comportamiento actual documentado **sin** proponer cambios:
 | `persistence/gui_bridge.py` | Conversión GUI ↔ modelo |
 | `persistence/store.py` | Lectura/escritura atómica del JSON |
 | `media/probe.py` | ffprobe, sidecar, extracción de subtítulos |
+| `media/whisper_transcribe.py` | Transcripción local opcional a `{video}.whisper.srt` |

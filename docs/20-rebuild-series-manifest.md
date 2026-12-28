@@ -1,5 +1,7 @@
 # Reconstruir series_manifest.json
 
+Este es el comportamiento actual del manifiesto de una serie. Una película no lo usa.
+
 El manifiesto solo guarda dos campos: `last_sequence_number` y `series_name`. Vive en la carpeta de la serie, que es el directorio padre de cada episodio. Un valor 546 hace que el episodio siguiente, sin clips propios, empiece en `Line_0547`.
 
 La herramienta elige esa carpeta con la misma regla que la ventana. En `data/Serie/SxxExx` el archivo queda en `Serie`. Si la carpeta del episodio se llama `data`, o si su padre es la raíz del proyecto, el archivo se queda dentro del episodio. Nunca se escribe en la raíz del proyecto. Una película no usa este archivo.

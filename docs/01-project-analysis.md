@@ -1,5 +1,7 @@
 # Análisis del proyecto Anki Video Tool (Fase 0)
 
+Este documento es la foto de la Fase 0. El programa actual está descrito en [README.md](../README.md) y en [README.md de docs](README.md): el editor, Whisper, película o serie, rutas portables y el corte de un clip cada vez.
+
 Documento generado como parte de la Fase 0 del plan de evolución hacia una
 aplicación gráfica de edición de clips para Anki.
 

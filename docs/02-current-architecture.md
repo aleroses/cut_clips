@@ -1,21 +1,29 @@
 # Arquitectura actual y objetivo
 
-## Arquitectura actual (pre-refactor completo)
+## Arquitectura actual
 
 ```text
 Entry points (raíz)
-├── parse_srt_preview.py  ──► core/subtitle_parser.py
+├── gui_app.py            ──► editor PySide6
 ├── cut_clips.py          ──► core/clip_engine.py
-├── inspect_media.py      ──► ffprobe/ffmpeg directo
-└── gui_app.py            ──► core/* + mpv (monolítico)
+├── parse_srt_preview.py  ──► core/subtitle_parser.py
+└── inspect_media.py      ──► media/probe.py
 
-core/
-├── subtitle_parser.py    # SRT → oraciones → CSV
-└── clip_engine.py        # CSV → clips → TSV + DeepL / Gemini
+core/          parser, corte, naming, traducción
+media/         ffprobe, extracción, Whisper opcional
+persistence/   proyecto JSON, rutas portables, manifiesto
+ui/            diálogos, tema, iconos, mpv
 ```
 
-La separación CLI/core ya existe parcialmente. La GUI reutiliza funciones de
-`core/` pero mantiene estado ad hoc en listas de dicts.
+La GUI es el camino habitual. Reutiliza `core/` y guarda el estado en un `.anki-project.json`. El CSV sigue siendo la entrada de la línea de comandos, no la fuente de verdad del editor.
+
+**Generar todos pendientes** y **Cancelar lote** están en la ventana y todavía no funcionan. El corte actual es **Generar clip**, de uno en uno. Ver `TASKS.md`.
+
+## Flujo actual de la GUI
+
+El editor abre el vídeo, carga subtítulos, deja revisar cada oración y corta los clips. La comparación con un texto externo o con Whisper es opcional y no cambia la lista de oraciones. El diagrama está en el [README](../README.md#workflow).
+
+![Flujo del programa](images/workflow-overview.svg)
 
 ## Flujo de datos CLI
 
@@ -58,10 +66,12 @@ vecinas (usa tiempos originales del CSV, no padded).
 
 ## Corte FFmpeg
 
-- **Batch:** un proceso, filter graph `split/asplit + trim/atrim`
-- **Individual (GUI):** seek grueso + trim fino (`cut_single_clip`)
+- **Individual (GUI y el que se usa ahora):** seek grueso + trim fino (`cut_single_clip`)
+- **Lote:** hay código de una pasada FFmpeg, pero los botones de la ventana todavía no funcionan. Ver `TASKS.md`.
 
-## Arquitectura objetivo (evolutiva)
+## Arquitectura prevista al inicio
+
+El árbol de abajo era el objetivo de las primeras fases. `core/`, `media/`, `persistence/` y `ui/` ya existen. La traducción sigue en `core/clip_engine.py` y el TSV se escribe desde la GUI.
 
 ```text
 anki_video_tool/

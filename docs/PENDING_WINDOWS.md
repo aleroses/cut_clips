@@ -45,6 +45,7 @@ Temporada y episodio solo se ven en Serie.
 | `55438a2` | El fondo de la fila seleccionada pasa de #3A3A52 a #4B4B6B. El texto conserva el color de preview, exportada o desactualizada. | `ui/theme.py`, `tests/test_theme.py` |
 | `67e1ec7` | Al crear oraciones desde un SRT de vídeo, quita anotaciones SDH cortas y etiquetas i/b/font. Un proyecto guardado no cambia su texto ni su fingerprint. | `core/subtitle_parser.py`, `tests/test_sdh_annotations.py` |
 | `2a02aef` | Al abrir un proyecto, reubica rutas absolutas que ya no existen junto al JSON. Al guardar, escribe rutas relativas, incluido `generation_fingerprint.video_path`. | `gui_app.py`, `persistence/store.py`, `persistence/project_paths.py`, `tests/test_media_kind.py`, `tests/test_project_paths.py` |
+| `4959d8b` | La traducción con Gemini usa la API `v1beta` y acepta las claves actuales de AI Studio, incluidas las `AQ.`. El modelo y la versión se pueden cambiar con `GEMINI_MODEL` y `GEMINI_API_VERSION`. | `core/clip_engine.py`, `tests/test_gemini_settings.py` |
 
 ## Pendiente, todavía no implementado
 

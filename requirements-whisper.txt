@@ -1,0 +1,5 @@
+# Optional local transcription. The GUI starts without this package.
+# faster-whisper 1.2.1 calls av.open(..., metadata_errors=...), which av 19 removed.
+faster-whisper
+av<19
+

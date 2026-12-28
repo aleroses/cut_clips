@@ -42,6 +42,7 @@ import html
 import os
 import re
 import sys
+import threading
 import time
 import traceback
 import unicodedata
@@ -96,6 +97,18 @@ from core.subtitle_text import (
 from media.probe import (
     probe, summarize_media, extract_subtitle, find_subtitle_stream,
     find_sidecar_subtitle, subtitle_extract_path,
+)
+from media.whisper_transcribe import (
+    INSTALL_HINT,
+    WHISPER_REFERENCE_SOURCE,
+    TranscriptionCancelled,
+    TranscriptionError,
+    WhisperUnavailable,
+    external_reference_blocks_whisper,
+    transcribe_media_to_srt,
+    whisper_available,
+    whisper_model_cached,
+    whisper_srt_path,
 )
 from ui.media_info_dialog import MediaInfoDialog
 from ui.no_scroll_spinbox import NoScrollDoubleSpinBox
@@ -486,6 +499,40 @@ class CutTask(QRunnable):
             _safe_task_emit(lambda: self.signals.finished.emit(self.segment_id, False, str(e)))
 
 
+class WhisperSignals(QObject):
+    finished = Signal(bool, str)
+
+
+class WhisperTranscribeTask(QRunnable):
+    def __init__(self, media_path, output_path, language, audio_track, cancel_event):
+        super().__init__()
+        self.media_path = media_path
+        self.output_path = output_path
+        self.language = language
+        self.audio_track = audio_track
+        self.cancel_event = cancel_event
+        self.signals = WhisperSignals()
+
+    def run(self):
+        try:
+            path = transcribe_media_to_srt(
+                self.media_path,
+                self.output_path,
+                language=self.language,
+                audio_track=self.audio_track,
+                should_cancel=self.cancel_event.is_set,
+            )
+            _safe_task_emit(lambda: self.signals.finished.emit(True, path))
+        except TranscriptionCancelled:
+            _safe_task_emit(lambda: self.signals.finished.emit(False, "cancelled"))
+        except (WhisperUnavailable, TranscriptionError, OSError) as e:
+            message = str(e)
+            _safe_task_emit(lambda: self.signals.finished.emit(False, message))
+        except Exception as e:
+            message = str(e)
+            _safe_task_emit(lambda: self.signals.finished.emit(False, message))
+
+
 class ExtractSubtitleTask(QRunnable):
     def __init__(self, video_path, stream_index, output_path):
         super().__init__()
@@ -601,6 +648,9 @@ class MainWindow(QMainWindow):
         self._translation_task_generation = 0
         self._translation_task: TranslationTask | None = None
         self._pending_extract_options = None
+        self._whisper_task_running = False
+        self._whisper_cancel_event: threading.Event | None = None
+        self._whisper_progress: QProgressDialog | None = None
         self._extract_started_monotonic: float | None = None
         self._extract_elapsed_timer = QTimer(self)
         self._extract_elapsed_timer.setInterval(1000)
@@ -622,6 +672,7 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self._build_menu()
         self._update_window_title()
+        self._sync_whisper_controls()
 
     # -- UI ---------------------------------------------------------------
 
@@ -1030,6 +1081,7 @@ class MainWindow(QMainWindow):
                 return False
             self._try_load_subtitles_after_video(path)
             self._sync_playback_ui_after_load()
+            self._sync_whisper_controls()
             print("[open_video] _finish_video_open: salida True", flush=True)
             return True
         except Exception:
@@ -1561,15 +1613,37 @@ class MainWindow(QMainWindow):
         self.segment_text_edit.textChanged.connect(self._on_segment_text_changed)
         text_group_layout.addWidget(self.segment_text_edit)
 
+        self.reference_panel = QWidget()
+        reference_panel_layout = QVBoxLayout(self.reference_panel)
+        reference_panel_layout.setContentsMargins(0, 0, 0, 0)
+        reference_panel_layout.setSpacing(0)
+        whisper_badge_row = QHBoxLayout()
+        whisper_badge_row.addStretch()
+        self.whisper_badge = QLabel("Whisper (Generado)")
+        self.whisper_badge.setObjectName("whisperBadge")
+        self.whisper_badge.setStyleSheet(
+            f"color: {PRIMARY}; border: 1px solid {PRIMARY};"
+            " border-radius: 8px; padding: 1px 8px; font-size: 11px;"
+        )
+        self.whisper_badge.setVisible(False)
+        whisper_badge_row.addWidget(self.whisper_badge)
+        reference_panel_layout.addLayout(whisper_badge_row)
+
         self.reference_text_display = QPlainTextEdit()
         self.reference_text_display.setReadOnly(True)
         self.reference_text_display.setMaximumHeight(52)
         self.reference_text_display.setPlaceholderText("(sin texto de referencia cargado)")
-        text_group_layout.addWidget(self.reference_text_display)
-        self.reference_text_display.setVisible(False)
+        reference_panel_layout.addWidget(self.reference_text_display)
+        text_group_layout.addWidget(self.reference_panel)
+        self.reference_panel.setVisible(False)
 
         reference_btn_row = QHBoxLayout()
         reference_btn_row.addStretch()
+        self.whisper_generate_btn = QPushButton("Generar con Whisper")
+        self.whisper_generate_btn.setObjectName("whisperGenerateButton")
+        self.whisper_generate_btn.setEnabled(False)
+        self.whisper_generate_btn.clicked.connect(self.generate_whisper_reference)
+        reference_btn_row.addWidget(self.whisper_generate_btn)
         self.load_reference_btn = QPushButton("Cargar externo…")
         self.load_reference_btn.setObjectName("loadReferenceButton")
         self.load_reference_btn.clicked.connect(self.load_external_reference_text)
@@ -2059,6 +2133,118 @@ class MainWindow(QMainWindow):
         diff_count = len(differences)
         self.statusBar().showMessage(
             f"Texto de referencia cargado: {diff_count} diferencia(s) detectada(s)."
+        )
+
+    def generate_whisper_reference(self):
+        if self._whisper_task_running:
+            return
+        if external_reference_blocks_whisper(self.reference_alignment):
+            QMessageBox.information(
+                self,
+                "Referencia externa cargada",
+                "Whisper solo se usa cuando no hay un texto externo cargado.\n\n"
+                "La comparación actual viene de Cargar externo…",
+            )
+            return
+        if not self.video_path:
+            QMessageBox.information(
+                self,
+                "Sin vídeo",
+                "Primero abre un vídeo (Archivo → Abrir vídeo…).",
+            )
+            return
+        if not self.cue_map:
+            QMessageBox.information(
+                self,
+                "Sin subtítulos",
+                "Carga un vídeo con subtítulos o un archivo SRT antes de comparar con Whisper.",
+            )
+            return
+        if not whisper_available():
+            QMessageBox.warning(
+                self,
+                "Whisper no instalado",
+                "Falta faster-whisper en el entorno de la aplicación.\n\n"
+                f"Instálalo con:\n{INSTALL_HINT}",
+            )
+            return
+        if not whisper_model_cached():
+            reply = QMessageBox.question(
+                self,
+                "Descargar modelo de Whisper",
+                "La primera transcripción descarga el modelo small de Whisper.\n"
+                "Puede tardar y ocupar disco. Después funciona sin red.\n\n"
+                "¿Continuar?",
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+
+        language = self.subtitle_language or "en"
+        output_path = whisper_srt_path(self.video_path)
+        self._whisper_cancel_event = threading.Event()
+        self._whisper_task_running = True
+        self._sync_whisper_controls()
+        self._whisper_progress = QProgressDialog(
+            "Transcribiendo el audio con Whisper…",
+            "Cancelar",
+            0,
+            0,
+            self,
+        )
+        self._whisper_progress.setWindowTitle("Whisper")
+        self._whisper_progress.setWindowModality(Qt.WindowModal)
+        self._whisper_progress.setMinimumDuration(0)
+        self._whisper_progress.canceled.connect(self._cancel_whisper_transcription)
+        self._whisper_progress.show()
+        self._set_active_background_task_description("Transcribiendo con Whisper")
+        self.statusBar().showMessage("Transcribiendo con Whisper…")
+
+        task = WhisperTranscribeTask(
+            self.video_path,
+            output_path,
+            language,
+            self.audio_track,
+            self._whisper_cancel_event,
+        )
+        task.signals.finished.connect(self._on_whisper_finished)
+        self.thread_pool.start(task)
+
+    def _cancel_whisper_transcription(self) -> None:
+        if self._whisper_cancel_event is not None:
+            self._whisper_cancel_event.set()
+        self.statusBar().showMessage("Cancelando Whisper…")
+
+    def _on_whisper_finished(self, success: bool, message: str) -> None:
+        self._whisper_task_running = False
+        if self._whisper_progress is not None:
+            try:
+                self._whisper_progress.canceled.disconnect(self._cancel_whisper_transcription)
+            except (RuntimeError, TypeError):
+                pass
+            self._whisper_progress.close()
+            self._whisper_progress = None
+        self._whisper_cancel_event = None
+        self._set_active_background_task_description(None)
+        self._sync_whisper_controls()
+        if not success:
+            if message == "cancelled":
+                self.statusBar().showMessage("Transcripción con Whisper cancelada.")
+                return
+            QMessageBox.critical(self, "Error de Whisper", message or "Error desconocido.")
+            return
+        if external_reference_blocks_whisper(self.reference_alignment):
+            self.statusBar().showMessage(
+                "Whisper terminó, pero ya hay un texto externo cargado. No se reemplazó."
+            )
+            return
+        self._load_external_srt_reference(message)
+        if self.reference_alignment is None:
+            return
+        self.reference_alignment["reference_source"] = WHISPER_REFERENCE_SOURCE
+        self._sync_whisper_controls()
+        diff_count = len(self.reference_alignment.get("differences") or [])
+        self.statusBar().showMessage(
+            f"Whisper generó la referencia: {diff_count} diferencia(s) detectada(s)."
         )
 
     def open_subtitle(self):
@@ -2616,11 +2802,33 @@ class MainWindow(QMainWindow):
         self.outdated_diff_detail.setVisible(True)
 
     def _set_reference_panel_visible(self, visible: bool) -> None:
+        self.reference_panel.setVisible(visible)
         self.reference_text_display.setVisible(visible)
         if not visible:
             self.reference_text_display.clear()
             self.reference_text_display.setStyleSheet(self._REFERENCE_STYLE_NEUTRAL)
+            self.whisper_badge.setVisible(False)
         self._sync_search_reference_option()
+        self._sync_whisper_controls()
+
+    def _sync_whisper_controls(self) -> None:
+        button = getattr(self, "whisper_generate_btn", None)
+        if button is None:
+            return
+        blocked = external_reference_blocks_whisper(self.reference_alignment)
+        can_run = (
+            bool(self.video_path)
+            and bool(self.cue_map)
+            and not blocked
+            and not self._whisper_task_running
+        )
+        button.setEnabled(can_run)
+        whisper_shown = (
+            not self.reference_panel.isHidden()
+            and self.reference_alignment is not None
+            and self.reference_alignment.get("reference_source") == WHISPER_REFERENCE_SOURCE
+        )
+        self.whisper_badge.setVisible(whisper_shown)
 
     def _update_reference_text_display(self, seg: dict | None) -> None:
         if self.reference_alignment is None:

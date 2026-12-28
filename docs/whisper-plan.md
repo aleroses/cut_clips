@@ -1,6 +1,8 @@
 # Whisper plan
 
-Plan para añadir transcripción local con Whisper. Todavía no está implementado.
+Plan para añadir transcripción local con Whisper. La primera versión ya está en el editor.
+
+El Whisper que ya estaba en este equipo sirve: `faster-whisper` 1.2.1, modelo `small` en caché, CPU e `int8`. Esa instalación vivía en otro entorno. La GUI de cut_clips usa el mismo motor desde su propio `.venv`.
 
 Ninguna función actual cambia. Whisper se añade como una fuente más: extrae subtítulos o texto del audio, los muestra en pantalla y permite compararlos con el texto del clip.
 
@@ -95,13 +97,13 @@ Responsabilidad:
 
 La GUI no llama al modelo en el hilo principal. Un worker nuevo, `WhisperTranscribeTask`, sigue el mismo patrón que `ExtractSubtitleTask`: `QThreadPool`, señal `finished`, mensaje de error si falta el paquete o FFmpeg.
 
-Cuando el `.srt` existe, el editor lo carga con el flujo actual:
+Cuando el `.srt` existe, el editor lo usa como referencia de comparación:
 
 ```text
-Whisper → archivo .srt → SubtitleLoadDialog → generate_sentences()
+Whisper → {video}.whisper.srt → comparación por tiempo con las oraciones ya cargadas
 ```
 
-Así no se duplica el parser ni la agrupación en oraciones.
+No pasa por **Abrir subtítulo** ni reemplaza la lista de oraciones. El parseo de comparación reutiliza la lectura de un `.srt` externo.
 
 ### Nombre del archivo
 
@@ -125,41 +127,38 @@ FFmpeg puede dejar un WAV temporal mono a 16 kHz. El temporal se borra al termin
 
 Whisper no reemplaza ningún botón actual. Añade un camino paralelo.
 
-1. El usuario abre el vídeo, igual que ahora.
-2. Pide transcribir con Whisper.
-3. Elige idioma y modelo.
-4. La app escribe `{video}.whisper.srt`.
-5. El texto aparece en pantalla.
-6. Si el editor ya tiene subtítulos del vídeo, ese texto se usa para comparar, igual que hoy se compara un `.srt` externo.
+1. El usuario abre el vídeo y carga los subtítulos, igual que ahora.
+2. Si no hay un texto externo cargado, pulsa **Generar con Whisper**.
+3. La app usa el idioma de subtítulos, el modelo `small` y detección de voz.
+4. Escribe `{video}.whisper.srt`.
+5. El texto del clip seleccionado aparece debajo, marcado **Whisper (Generado)**.
+6. Esa transcripción se compara con las oraciones ya cargadas. No las reemplaza.
 
-Si todavía no hay subtítulos cargados, el `.srt` de Whisper puede abrirse después con el flujo actual de **Abrir subtítulo**. Esa carga sigue siendo una acción aparte, no un cambio de la extracción FFmpeg.
-
-El `.txt` manual sigue disponible. Whisper cubre el caso en que ese archivo no existe.
+Hace falta tener subtítulos cargados para comparar. El `.txt` manual sigue disponible. Si se carga con **Cargar externo…**, Whisper queda deshabilitado.
 
 ## Interfaz
 
-La implementación espera autorización. Este plan no cambia la ventana todavía.
+La acción está en el grupo **Texto y referencia**, sin pestañas y sin tocar el menú Archivo.
 
-Propuesta para cuando se autorice: una acción nueva en el editor actual, sin pestañas y sin tocar los menús que ya existen.
-
-- `Archivo → Transcribe with Whisper…`
-- El resultado se muestra en pantalla.
-- Si ya hay subtítulos cargados, se puede comparar.
+- Botón **Generar con Whisper**, en la misma fila que **Cargar externo…**.
+- El texto del clip seleccionado aparece debajo, con la marca **Whisper (Generado)**.
+- El botón solo se habilita cuando no hay un `.txt`, `.md` o `.srt` cargado con **Cargar externo…**.
 
 `TASKS.md` habla de una pestaña Whisper. Esa pestaña queda fuera de esta primera versión, salvo que se autorice más adelante. El módulo `media/whisper_transcribe.py` serviría igual en los dos diseños.
 
 Textos visibles de la GUI pueden seguir en español, como el resto de la interfaz. Nombres de módulos, funciones, clases y archivos nuevos van en inglés.
 
-## Diálogo de transcripción
+## Transcripción
 
-Campos mínimos:
+No hay un diálogo aparte. El botón usa estos valores:
 
-| Campo | Valor inicial |
+| Campo | Valor |
 | --- | --- |
 | Idioma | El idioma de subtítulos ya elegido, o `en` |
 | Modelo | `small` |
 | Dispositivo | `cpu` |
 | Compute type | `int8` |
+| VAD | activado, para conservar los tiempos del vídeo |
 | Salida | `{video}.whisper.srt` |
 
 Durante el trabajo:
@@ -171,21 +170,18 @@ Durante el trabajo:
 Si falta `faster-whisper`, el mensaje dice cómo instalarlo:
 
 ```bash
-.venv/bin/pip install -r requirements-whisper.txt
+.venv/bin/python -m pip install -r requirements-whisper.txt
 ```
 
-La primera ejecución descarga el modelo. Eso puede tardar y ocupar disco. El plan debe avisarlo en el diálogo.
+`requirements-whisper.txt` fija `av<19`, porque `faster-whisper` 1.2.1 no abre el audio con `av` 19.
+
+La primera ejecución descarga el modelo si no está en caché. Eso puede tardar y ocupar disco. La aplicación lo avisa antes de empezar.
 
 ## Fases
 
 ### Fase 0 — Decisiones
 
-Cerrar estas preguntas antes de escribir código:
-
-1. ¿Se autoriza la acción nueva en el editor actual?
-2. ¿El modelo por defecto es `small`?
-
-Queda fijado: no se modifica ninguna función actual.
+Quedó autorizado el botón en el editor actual, con modelo `small`. No se modifica ninguna función actual.
 
 ### Fase 1 — Núcleo
 

@@ -46,13 +46,13 @@ Temporada y episodio solo se ven en Serie.
 | `67e1ec7` | Al crear oraciones desde un SRT de vídeo, quita anotaciones SDH cortas y etiquetas i/b/font. Un proyecto guardado no cambia su texto ni su fingerprint. | `core/subtitle_parser.py`, `tests/test_sdh_annotations.py` |
 | `2a02aef` | Al abrir un proyecto, reubica rutas absolutas que ya no existen junto al JSON. Al guardar, escribe rutas relativas, incluido `generation_fingerprint.video_path`. | `gui_app.py`, `persistence/store.py`, `persistence/project_paths.py`, `tests/test_media_kind.py`, `tests/test_project_paths.py` |
 | `4959d8b` | La traducción con Gemini usa la API `v1beta` y acepta las claves actuales de AI Studio, incluidas las `AQ.`. El modelo y la versión se pueden cambiar con `GEMINI_MODEL` y `GEMINI_API_VERSION`. | `core/clip_engine.py`, `tests/test_gemini_settings.py` |
+| `826cca3` | Whisper transcribe el audio y sirve de referencia solo cuando no hay un `.txt`, `.md` o `.srt` externo. Escribe `{video}.whisper.srt` con detección de voz y no reemplaza las oraciones del editor. | `gui_app.py`, `media/whisper_transcribe.py`, `requirements-whisper.txt`, `tests/test_whisper_transcribe.py` |
 
 ## Pendiente, todavía no implementado
 
 - Opcional: ofrecer ocultar o filtrar líneas sin audio, del tipo «Captions made possible by...», al abrir un vídeo.
 - Escape de campos del TSV con `csv.writer`.
 - **Generar todos pendientes** y **Cancelar lote** no funcionan. El detalle está en `TASKS.md`.
-- Whisper como referencia de comparación está en `linux` sin commit. Su fila se añade aquí cuando exista el hash.
 
 Los iconos usan QtSvg. El wheel de pip y Windows ya lo traen. En Debian, si PySide6 viene de apt, hace falta `python3-pyside6.qtsvg`. Sin ese módulo la aplicación arranca y los botones quedan solo con texto.
 

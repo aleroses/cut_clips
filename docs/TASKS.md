@@ -53,8 +53,16 @@ La primera versión de Whisper ya está en el editor, como referencia de compara
 
 Cuando se retome:
 
-- **Generar todos pendientes** debe cortar los clips `pending`, `preview` y `outdated`, con el mismo resultado que generar cada uno a mano: `.webm` y `.mp3` en `output_files/`, nombres correctos y estado exportado.
+- Al pulsar **Generar todos pendientes**, primero debe salir una advertencia. El mensaje propuesto es:
+
+  > Las oraciones pendientes pueden no estar bien alineadas con el audio. Si hay un desfase de tiempos o de texto, el lote cortaría esos errores en todos los clips. Conviene revisar unas cuantas líneas con **Probar clip** antes de continuar.
+
+- Aunque el botón diga generar todos los pendientes, el trabajo debe ir poco a poco: un clip, o un grupo pequeño, y luego el siguiente. No debe lanzar el episodio entero de una sola vez.
+- Mientras avanza, la ventana debe decir cuántos clips lleva hechos y cuántos faltan.
+- Después de cada paso debe preguntar si continuar o detenerse, para poder revisar lo que ya se generó.
+- Así una máquina con pocos recursos no se congela, y un desfase se ve antes de cortar el resto.
+- Cada clip generado debe quedar igual que al pulsar **Generar clip**: `.webm` y `.mp3` en `output_files/`, nombres correctos y estado exportado.
 - El diálogo puede seguir ofreciendo omitir archivos que ya existen o sobrescribirlos.
-- **Cancelar lote** debe detener el trabajo en curso. Los clips ya escritos se conservan. Los que no llegaron a generarse vuelven a su estado anterior.
+- **Cancelar lote**, o detenerse en la pregunta, debe parar el trabajo. Los clips ya escritos se conservan. Los que no llegaron a generarse vuelven a su estado anterior.
 - Mientras el lote corre, **Generar clip** individual sigue bloqueado.
 - Hay que comprobarlo con un episodio real, no solo con el código ya escrito.

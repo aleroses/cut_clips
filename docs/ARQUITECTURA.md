@@ -364,7 +364,7 @@ save_project() / save_project_as()
   → persistence.store.save_project()  [rutas relativas + escritura atómica]
 ```
 
-Segmentos con `status == "deleted"` **no** se incluyen. La API key DeepL **no** se persiste.
+Segmentos con `status == "deleted"` **no** se incluyen. Las API keys de DeepL y Gemini **no** se persisten. El JSON guarda solo el proveedor (`none`, `deepl` o `gemini`).
 
 La GUI actual guarda **un solo episodio** por proyecto (`build_project_from_gui` crea `episodes=[ep]`).
 
@@ -562,8 +562,11 @@ Layout: `QSplitter` horizontal — **panel izquierdo** (scroll) + **panel derech
 
 | Control | Variable | Conectado a | Efecto |
 |---------|----------|-------------|--------|
-| Traducir con DeepL | `translate_checkbox` | (sin señal) | Leído solo en `export_tsv()` y al guardar proyecto |
-| API key | `deepl_key_edit` (password) | (sin señal) | Leído en `export_tsv()`; **no** se guarda en JSON |
+| Proveedor | `translation_provider_combo` | `currentIndexChanged` → `_on_translation_provider_changed()` | `none`, `deepl` o `gemini`. Muestra solo la fila de clave del proveedor activo. Se guarda en el JSON. |
+| API key DeepL | `deepl_key_edit` (password) | `textChanged` → `_on_deepl_key_changed()` | Visible con DeepL. **Recordar API key** escribe `~/.config/anki_video_tool/deepl_key.txt`. **No** se guarda en el JSON. |
+| API key Gemini | `gemini_key_edit` (password) | `textChanged` → `_on_gemini_key_changed()` | Visible con Gemini. Acepta claves de AI Studio, incluidas las `AQ.`. **Recordar API key** escribe `~/.config/anki_video_tool/gemini_key.txt`. **No** se guarda en el JSON. |
+
+Al guardar el proyecto, `_auto_export_tsv()` escribe el TSV y, si hay proveedor, clave y líneas generadas sin traducción, lanza `TranslationTask` en segundo plano. **Exportar TSV** traduce de forma síncrona. Gemini usa `translate_texts_gemini()` en `core/clip_engine.py`: modelo `gemini-flash-latest`, API `v1beta`, anulables con `GEMINI_MODEL` y `GEMINI_API_VERSION`. La caché es `translations_cache.json` junto al JSON del proyecto.
 
 ### 6.2 Panel derecho
 
@@ -592,7 +595,7 @@ Definido en `_build_menu()`.
 | Abrir vídeo… | `open_video()` | Flujo sección 5.2 |
 | Abrir subtítulo (.srt)… | `open_subtitle()` | Flujo sección 5.3 |
 | Extraer subtítulos del vídeo… | `extract_subtitles_from_video()` | ffmpeg async + carga SRT |
-| Exportar TSV… | `export_tsv()` | Solo segmentos `exported`; DeepL opcional |
+| Exportar TSV… | `export_tsv()` | Segmentos `exported` y `outdated`; DeepL o Gemini opcional |
 
 ### Edición
 
@@ -641,7 +644,7 @@ Comportamiento actual documentado **sin** proponer cambios:
 | `ui/mpv_embed.py` | Opciones compartidas de mpv |
 | `ui/mpv_gl_widget.py` | Embed OpenGL (Capa 2) |
 | `core/subtitle_parser.py` | Parseo SRT y agrupación en oraciones |
-| `core/clip_engine.py` | FFmpeg cut, batch, TSV, traducción |
+| `core/clip_engine.py` | FFmpeg cut, batch, TSV, traducción DeepL y Gemini |
 | `persistence/models.py` | Esquema JSON tipado |
 | `persistence/gui_bridge.py` | Conversión GUI ↔ modelo |
 | `persistence/store.py` | Lectura/escritura atómica del JSON |

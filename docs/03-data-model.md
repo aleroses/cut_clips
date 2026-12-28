@@ -86,11 +86,11 @@ encoding. `Clip.is_outdated(current)` compara con la fingerprint guardada en
 
 | Campo | Tipo | Notas |
 |-------|------|-------|
-| `provider` | string | `none`, `deepl`, `openai`, ... |
+| `provider` | string | `none`, `deepl` o `gemini` |
 | `target_lang` | string | Ej. `ES` |
-| `cache_path` | string | Ruta al JSON de caché |
+| `cache_path` | string | Ruta al JSON de caché, si se guarda |
 
-**La API key nunca se guarda en el proyecto.**
+**La API key nunca se guarda en el proyecto.** La GUI usa `translations_cache.json` junto al JSON abierto. Ese archivo tiene un cubo `deepl` y otro `gemini`. Una caché antigua plana se lee como cubo DeepL.
 
 ## API de persistencia
 

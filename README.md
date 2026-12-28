@@ -5,7 +5,7 @@ A tool to cut video clips, translate subtitles, and generate TSV files ready for
 
 - Extract video and/or audio clips from subtitles.
 - Manually adjust timestamps and subtitle text before generating the clips.
-- Automatically translate subtitles into the target language using the DeepL API.
+- Automatically translate subtitles into the target language using DeepL or Gemini.
 - Generate a `.tsv` file compatible with Anki imports.
 - Maintain sequential clip numbering across multiple episodes.
 
@@ -13,14 +13,14 @@ This makes it possible to turn an entire video episode into Anki study material 
 
 ## Pendiente para Windows
 
-La rama `debian` tiene cambios que todavía no están en la rama de Windows. La lista, con commits y archivos, está en [docs/PENDING_WINDOWS.md](docs/PENDING_WINDOWS.md).
+La rama `linux` tiene cambios que todavía no están en la rama de Windows. La lista, con commits y archivos, está en [docs/PENDING_WINDOWS.md](docs/PENDING_WINDOWS.md).
 
 ## Key Features
 
 - Precise video and audio clip cutting.
 - `.srt` subtitle processing.
 - Manual timestamp and subtitle text adjustment through a `.csv` file.
-- Automatic subtitle translation using the DeepL API.
+- Automatic subtitle translation using DeepL or Gemini.
 - Anki-compatible TSV generation.
 - Sequential clip numbering across episodes.
 - Translation caching to avoid translating the same content repeatedly.
@@ -38,10 +38,12 @@ For the GUI (Debian / Ubuntu / Pop!_OS):
 - `libmpv2` (or `libmpv1` on older releases) — embedded preview
 - `libxcb-cursor0` — required by Qt 6.5+ for the `xcb` platform plugin (needed on Wayland/XWayland)
 
-Optional translation (CLI `--translate` or GUI export):
+Optional translation:
 
+- **GUI** — DeepL or Gemini, chosen in **Traducción (opcional)**. Translation starts when you save the project or export the TSV.
+- **CLI** `cut_clips.py --translate` — DeepL (`DEEPL_API_KEY` or `--deepl-key`).
 - **DeepL** (`deepl`) — `DEEPL_API_KEY` or key saved in the GUI
-- **Gemini** (`google-genai`) — `GEMINI_API_KEY` or key saved in the GUI
+- **Gemini** (`google-genai`) — `GEMINI_API_KEY` or key saved in the GUI. Current AI Studio keys, including the `AQ.` format, are accepted. The key stays in the GUI, in `GEMINI_API_KEY`, or in `~/.config/anki_video_tool/gemini_key.txt`. It is not written to the project JSON or the repository. The model and API version live in `core/clip_engine.py` and can be overridden with `GEMINI_MODEL` and `GEMINI_API_VERSION`. The default is `gemini-flash-latest` on API `v1beta`.
 
 ## Installation (Debian / Ubuntu / Pop!_OS)
 
@@ -131,7 +133,8 @@ Flow: **File → Open video** → review track dialog (ffprobe) →
 adjust times → **Cut** → **Export TSV**.
 
 Requires PySide6, python-mpv, libmpv, and `libxcb-cursor0`. Preview works without
-cutting; translation at export is optional (DeepL and/or Gemini API keys).
+cutting. Translation is optional: choose DeepL or Gemini, then save the project
+or export the TSV.
 
 ## 1. Extract Subtitles and Create the Preview File
 
@@ -165,7 +168,7 @@ If a subtitle starts or ends too early or too late, you can manually adjust its 
 
 ## 2. Generate Video + Audio Clips
 
-To enable automatic translation, configure your DeepL API key:
+The CLI translates with DeepL. Configure the DeepL API key:
 
 ```bash
 # DEEPL API
@@ -182,13 +185,15 @@ python3 cut_clips.py \
   --limit 5
 ```
 
+Gemini translation is available in the GUI.
+
 The `--limit 5` option is useful for testing the process with a small number of clips before processing the entire episode.
 
 Once you have verified that the clips are generated correctly, increase the `--limit` value to continue processing the episode.
 
 ### Notes
 
-- A valid DeepL API key is required for automatic translation.
+- CLI `--translate` needs a valid DeepL API key. The GUI translates with DeepL or Gemini.
 - To process more clips, increase the value of `--limit 5` or remove the limit according to the options supported by the program.
 - It is recommended to test the process with a small number of clips before processing an entire episode.
 
@@ -239,7 +244,7 @@ python3 parse_srt_preview.py "${EPISODE}.srt" -o "$CSV2" --shift -0.4
 Then generate the clips:
 
 ```bash
-# DEEPL API para traducir texto
+# DEEPL API para traducir texto (CLI --translate)
 export DEEPL_API_KEY="Replace this with your API key"
 
 # Generar clips (video + audio)
@@ -321,7 +326,7 @@ Preview and manual correction
      ▼
 CSV (.csv)
      │
-     ├──────────────► DeepL Translation
+     ├──────────────► DeepL or Gemini translation
      │
      ▼
 Clip generation

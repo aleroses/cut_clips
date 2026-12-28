@@ -703,3 +703,35 @@ python3 -c "from core.naming import clip_video_filename, tsv_filename; print(cli
 # El vídeo y los clips generados deben resolverse junto al JSON
 ```
 
+---
+
+## Traducción Gemini con claves AQ. y API v1beta
+
+**Fecha:** 2026-12-27
+
+### Qué se hizo
+
+- El cliente de Gemini pide la API `v1beta`. `google-genai` 3 usa `v1` por defecto, y ahí `gemini-flash-latest` responde 404 aunque la clave sea válida.
+- Las claves actuales de AI Studio, incluidas las que empiezan por `AQ.`, se siguen pasando tal cual. No se escriben en el código ni en el JSON del proyecto.
+- El modelo y la versión de API quedan en `core/clip_engine.py`. `GEMINI_MODEL` y `GEMINI_API_VERSION` los cambian sin tocar el resto del flujo.
+
+### Archivos modificados
+
+- `core/clip_engine.py`
+- `tests/test_gemini_settings.py`
+- `README.md`
+- `docs/02-current-architecture.md`
+- `docs/03-data-model.md`
+- `docs/04-gui.md`
+- `docs/ARQUITECTURA.md`
+- `docs/changelog.md`
+
+### Cómo probar
+
+```bash
+./run_gui.sh
+# Guardar el proyecto con Gemini seleccionado y la clave cargada
+# Las líneas nuevas deben recibir traducción
+```
+
+

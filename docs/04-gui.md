@@ -22,8 +22,9 @@ Los iconos usan QtSvg: en Debian por apt, `python3-pyside6.qtsvg`. El wheel de p
 1. **Archivo → Abrir vídeo** — analiza el archivo con ffprobe y muestra el diálogo de pistas.
 2. **Archivo → Abrir subtítulo (.srt)** o **Extraer subtítulos del vídeo** — con opciones de parseo.
 3. Seleccionar línea → ajustar Start/End → previsualizar con mpv (A–B loop).
-4. **Cortar** — genera WebM + MP3 en `output_files/` junto al vídeo.
-5. **Exportar TSV** — solo clips ya cortados (`exported`).
+4. **Generar clip** — genera WebM + MP3 en `output_files/` junto al vídeo.
+5. **Guardar proyecto** o **Exportar TSV** — si hay proveedor y clave, traduce las líneas generadas que aún no tienen traducción.
+6. **Exportar TSV** — clips ya cortados (`exported` y `outdated`).
 
 ## Fase 3 — Análisis multimedia al abrir vídeo
 
@@ -262,7 +263,7 @@ Cambiar de máquina o de carpeta no los marca desactualizados: al abrir se reubi
 | `outdated` | Visible `[OUTDATED]` | Archivos en disco ya no coinciden |
 
 - Regenera con **Generar clip** para actualizar el fingerprint.
-- **Exportar TSV** avisa si hay clips desactualizados y solo incluye los `exported`.
+- **Exportar TSV** avisa si hay clips desactualizados e incluye los `exported` y los `outdated`.
 
 ## Fase 12 — Generación por lotes y cancelación
 
@@ -287,6 +288,20 @@ Cambiar de máquina o de carpeta no los marca desactualizados: al abrir se reubi
 
 - La trazabilidad SRT (`#1`, `#2`…) sigue en **Subtítulos incluidos en el clip** (panel derecho).
 - «Aplicar tiempos» mantiene la fila seleccionada.
+
+## Traducción (opcional)
+
+El grupo **Traducción (opcional)** elige el proveedor: **Ninguna**, **DeepL** o **Gemini (Google AI Studio)**. Solo se ve la fila de clave del proveedor activo.
+
+En la GUI la traducción arranca al guardar el proyecto, en segundo plano, o al pulsar **Exportar TSV**, de forma síncrona. Se piden líneas de clips generados (`exported` u `outdated`) que todavía no tienen traducción. Si falta la clave, el TSV se escribe igual y la columna de traducción queda vacía.
+
+La clave no se guarda en el `.anki-project.json` ni en el repositorio. DeepL usa `DEEPL_API_KEY` o `~/.config/anki_video_tool/deepl_key.txt`. Gemini usa `GEMINI_API_KEY` o `~/.config/anki_video_tool/gemini_key.txt`. **Recordar API key** escribe ese archivo local.
+
+Gemini acepta la clave de AI Studio, también las nuevas que empiezan por `AQ.`. El modelo y la versión de API están en `core/clip_engine.py`. Para cambiarlos sin tocar el resto del código, usa `GEMINI_MODEL` y `GEMINI_API_VERSION`. El valor por defecto es `gemini-flash-latest` sobre `v1beta`. `google-genai` 3 usa `v1` por defecto, y en esa versión `gemini-flash-latest` responde 404 aunque la clave sea válida.
+
+La caché de la GUI es `translations_cache.json` junto al JSON del proyecto. Tiene un cubo `deepl` y otro `gemini`. Una traducción vacía no se guarda.
+
+El CLI `cut_clips.py --translate` usa DeepL.
 
 ## Cómo abrir un vídeo para editar
 
@@ -324,4 +339,4 @@ El vídeo se reproduce en el panel negro izquierdo (requiere `python-mpv` + `lib
 | Fase | Funcionalidad |
 |------|----------------|
 | 13 | Edición de texto, dividir clip, lista con [✓], scroll panel izquierdo |
-| 14+ | TranslationProvider, etc. |
+| 14+ | Otras fases posteriores |

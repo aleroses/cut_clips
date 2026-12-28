@@ -11,7 +11,7 @@ Entry points (raíz)
 
 core/
 ├── subtitle_parser.py    # SRT → oraciones → CSV
-└── clip_engine.py        # CSV → clips → TSV + DeepL
+└── clip_engine.py        # CSV → clips → TSV + DeepL / Gemini
 ```
 
 La separación CLI/core ya existe parcialmente. La GUI reutiliza funciones de

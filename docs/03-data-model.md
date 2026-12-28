@@ -17,7 +17,7 @@ Project
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
 | `series_name` | string | Nombre de la serie para archivos |
-| `root_dir` | string | Directorio raíz del proyecto |
+| `root_dir` | string | Carpeta del episodio. Al guardar junto al JSON queda `"."`. Al abrir se resuelve a la carpeta local. |
 | `last_clip_id` | int | Último ID de clip usado (numeración global) |
 | `episodes` | Episode[] | Episodios del proyecto |
 
@@ -27,11 +27,11 @@ Archivo sugerido: `{series}_{episode_label}.anki-project.json`
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
-| `video_path` | string | Ruta al MKV/MP4 |
+| `video_path` | string | Ruta al MKV/MP4. Relativa al JSON si el archivo está en su carpeta. |
 | `season`, `episode` | int | Valores estructurados |
 | `episode_label` | string | Ej. `S01-Ep01` (via `core/naming`) |
 | `episode_title` | string | Título para columna TSV |
-| `subtitle_path` | string | SRT externo, si aplica |
+| `subtitle_path` | string | SRT externo, si aplica. Misma regla de ruta portable que el vídeo. |
 | `subtitle_track_index` | int? | Índice absoluto ffprobe |
 | `subtitle_language` | string | Código idioma |
 | `audio_track`, `video_track` | int | Índices relativos FFmpeg |
@@ -40,7 +40,7 @@ Archivo sugerido: `{series}_{episode_label}.anki-project.json`
 | `subtitles` | SubtitleCue[] | Bloques de subtítulo |
 | `clips` | Clip[] | Clips de estudio |
 | `translation` | TranslationConfig | Proveedor e idioma (sin API key) |
-| `output_dir` | string | Carpeta de salida |
+| `output_dir` | string | Carpeta de salida, normalmente `output_files` |
 
 ## SubtitleCue
 
@@ -61,8 +61,8 @@ Archivo sugerido: `{series}_{episode_label}.anki-project.json`
 | `start`, `end` | float | Ventana de corte |
 | `padding_start`, `padding_end` | float | Margen antes/después |
 | `status` | ClipStatus | Ver abajo |
-| `video_path`, `audio_path` | string | Rutas de salida |
-| `generation_fingerprint` | object | Config usada al generar |
+| `video_path`, `audio_path` | string | Rutas de salida, relativas al JSON si están en `output_files/` |
+| `generation_fingerprint` | object | Config usada al generar. Su `video_path` sigue la misma regla portable que el vídeo del episodio. |
 | `error_message` | string | Si status=error |
 
 ## Estados (ClipStatus)
@@ -104,6 +104,8 @@ project = load_project("MySeries_S01-Ep01.anki-project.json")
 ```
 
 Escritura atómica: `save_project()` escribe a un archivo temporal y renombra.
+Antes de escribir, convierte a relativas las rutas que viven junto al JSON.
+`load_project()` resuelve esas rutas, y también las absolutas antiguas que ya no existen, respecto a la carpeta del archivo abierto. Ver `docs/portable-project-paths.md`.
 
 ## Esquema JSON
 

@@ -163,7 +163,7 @@ La GUI usa el modelo de `persistence/` como fuente de verdad interna.
 |--------|-------|--------|
 | **Guardar proyecto** | Ctrl+S | Escribe `.anki-project.json` (pide ruta la primera vez) |
 | **Guardar proyecto como…** | — | Elige ruta explícita |
-| **Abrir proyecto…** | — | Restaura vídeo, pistas, subtítulos y clips |
+| **Abrir proyecto…** | — | Restaura vídeo, pistas, subtítulos y clips. Si una ruta absoluta ya no existe, busca el archivo junto al JSON. |
 
 ### Indicador de cambios
 
@@ -176,6 +176,10 @@ La GUI usa el modelo de `persistence/` como fuente de verdad interna.
 Episodio actual: rutas de vídeo/SRT, pistas ffprobe, `cue_map`, clips con
 `cue_indices`, estados (`pending`, `preview`, `exported`), opciones de parseo
 y preferencia de traducción (sin API key).
+
+Al guardar, las rutas que están en la carpeta del JSON se escriben relativas, con `/`: `root_dir` queda `"."`, el vídeo queda con su nombre de archivo y los clips quedan bajo `output_files/`. Una ruta fuera de esa carpeta se conserva absoluta.
+
+Al abrir, una ruta relativa se une a la carpeta del JSON. Una ruta absoluta antigua se usa si el archivo todavía existe; si no existe, se busca el mismo final de ruta junto al proyecto. Abrir no reescribe el JSON. El detalle está en `docs/portable-project-paths.md`.
 
 Ruta sugerida junto al vídeo: `{serie}_{S01-Ep01}.anki-project.json`
 
@@ -247,8 +251,9 @@ python3 tools/rebuild_series_manifest.py --series-dir /ruta/a/la/serie --series-
 Tras **Generar clip**, se guarda un `generation_fingerprint` con tiempos,
 padding, texto, vídeo y pistas usadas al cortar.
 
-Si cambia la configuración (padding global, pista de audio/vídeo, vídeo, etc.),
+Si cambia la configuración (padding global, pista de audio/vídeo, texto, tiempos, etc.),
 los clips ya generados pasan a **`[OUTDATED]`** (amarillo en la lista).
+Cambiar de máquina o de carpeta no los marca desactualizados: al abrir se reubica también la ruta del vídeo guardada en el fingerprint.
 
 | Estado | Lista | Significado |
 |--------|-------|-------------|

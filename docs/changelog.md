@@ -666,3 +666,40 @@ python3 -X faulthandler gui_app.py
 python3 gui_app.py
 python3 -c "from core.naming import clip_video_filename, tsv_filename; print(clip_video_filename('Serie', 'S01E01', 1)); print(tsv_filename('Serie', 'S01E01', 'Titulo')); print(clip_video_filename('Nombre', '', 1)); print(tsv_filename('Nombre', ''))"
 ```
+
+---
+
+## Rutas portables del proyecto JSON
+
+**Fecha:** 2026-12-27
+
+### Qué se hizo
+
+- Al abrir un `.anki-project.json`, las rutas relativas se unen a la carpeta del archivo. Una ruta absoluta antigua se conserva si todavía existe; si no existe, se busca el mismo final de ruta junto al JSON.
+- Al guardar, las rutas que están en esa carpeta se escriben relativas, con `/`, incluido `generation_fingerprint.video_path`.
+- Un cambio de máquina o de carpeta ya no marca como desactualizados los clips generados.
+- Abrir el proyecto no reescribe el JSON. El siguiente Guardar deja las rutas portables.
+
+### Archivos modificados
+
+- `persistence/project_paths.py`
+- `persistence/store.py`
+- `gui_app.py`
+- `tests/test_project_paths.py`
+- `tests/test_media_kind.py`
+- `docs/portable-project-paths.md`
+- `docs/outdated-clips-after-path-relocation.md`
+- `docs/04-gui.md`
+- `docs/03-data-model.md`
+- `docs/ARQUITECTURA.md`
+- `docs/PENDING_WINDOWS.md`
+- `docs/changelog.md`
+
+### Cómo probar
+
+```bash
+./run_gui.sh
+# Abrir un .anki-project.json copiado con su carpeta de episodio
+# El vídeo y los clips generados deben resolverse junto al JSON
+```
+

@@ -271,7 +271,7 @@ Cada sentence se convierte en un segmento `pending` con `next_id` autoincrementa
 
 ### 4.1 Esquema (`schema_version: 1`)
 
-Definido en `persistence/models.py`. Escritura atómica en `persistence/store.py` (`save_project`: temp file + `os.replace`).
+Definido en `persistence/models.py`. Escritura atómica en `persistence/store.py` (`save_project`: temp file + `os.replace`). Las rutas se resuelven y se guardan en `persistence/project_paths.py`.
 
 **Raíz del JSON:**
 
@@ -289,7 +289,7 @@ Definido en `persistence/models.py`. Escritura atómica en `persistence/store.py
 
 | Campo | Descripción |
 |-------|-------------|
-| `video_path` | Ruta absoluta o relativa al vídeo fuente |
+| `video_path` | Ruta al vídeo fuente. Relativa al JSON si el archivo está en su carpeta. |
 | `season`, `episode` | Números de temporada/episodio |
 | `episode_label` | Etiqueta tipo `S01-Ep01` |
 | `episode_title` | Título extraído del contenedor |
@@ -324,7 +324,7 @@ Definido en `persistence/models.py`. Escritura atómica en `persistence/store.py
 | `padding_start`, `padding_end` | float | Por clip |
 | `status` | str enum | Ver mapeo abajo |
 | `video_path`, `audio_path` | str | Rutas .webm / .mp3 generados |
-| `generation_fingerprint` | dict | Snapshot de config al generar |
+| `generation_fingerprint` | dict | Snapshot de config al generar. Su `video_path` se reubica al abrir y se guarda relativo al JSON. |
 | `error_message` | str | Errores de generación |
 
 ### 4.3 Estado «generado» — no hay `is_generated`
@@ -348,7 +348,7 @@ Definido en `persistence/models.py`. Escritura atómica en `persistence/store.py
 | `cutting` | `MODIFIED` |
 | (inverso) `ERROR` → `pending` | |
 
-**Detección de desactualización:** `_reevaluate_outdated_segments()` compara `generation_fingerprint` almacenado con `build_segment_fingerprint()` actual (start, end, padding, text, video_path, tracks, width, height, crf). Si difieren → `outdated`.
+**Detección de desactualización:** `_reevaluate_outdated_segments()` compara `generation_fingerprint` almacenado con `build_segment_fingerprint()` actual (start, end, padding, text, video_path, tracks, width, height, crf). Si difieren → `outdated`. Al abrir, `generation_fingerprint.video_path` se resuelve a la misma ruta local que el vídeo del episodio, así que un cambio de máquina no marca el clip como desactualizado.
 
 ### 4.4 Serialización (guardar)
 
@@ -361,7 +361,7 @@ save_project() / save_project_as()
           → parser_options → media_info["gui_parser_options"]
           → preview bounds → media_info["gui_clips_extra"]
       → Project.to_dict()
-  → persistence.store.save_project()  [escritura atómica]
+  → persistence.store.save_project()  [rutas relativas + escritura atómica]
 ```
 
 Segmentos con `status == "deleted"` **no** se incluyen. La API key DeepL **no** se persiste.
@@ -372,7 +372,7 @@ La GUI actual guarda **un solo episodio** por proyecto (`build_project_from_gui`
 
 ```text
 open_project()
-  → load_project(path)           # JSON → Project
+  → load_project(path)           # JSON → Project; resuelve rutas junto al JSON
   → load_gui_state_from_project()
       → project.current_episode()  # último episodio de la lista
       → subtitle_cues_to_map()
@@ -411,6 +411,7 @@ sequenceDiagram
     Note over GUI: Limpia segments, cue_map, preview, history, editores
     GUI->>Store: load_project(path)
     Store->>Store: json.load → Project.from_dict()
+    Store->>Store: resolve_project_paths()
     GUI->>Bridge: load_gui_state_from_project(project)
     Bridge-->>GUI: LoadedGuiState
     GUI->>GUI: _apply_loaded_project_state(state, path)

@@ -1,6 +1,8 @@
 # Clips marcados desactualizados al reubicar rutas
 
-Al abrir `Todd_McFarlanes_Spawn_S01E04.anki-project.json` después del cambio de rutas portables, la lista mostró **114 desactualizadas**. En el JSON siguen **114 generadas** y **115 pendientes**. El archivo no se guardó: la fecha sigue siendo 2026-10-23. El estado falso existía solo en la sesión de la GUI.
+Al abrir `Todd_McFarlanes_Spawn_S01E04.anki-project.json` después del primer cambio de rutas portables, la lista mostró **114 desactualizadas**. En el JSON seguían **114 generadas** y **115 pendientes**. El archivo no se había guardado: la fecha seguía siendo 2026-10-23. El estado falso existía solo en la sesión de la GUI.
+
+Ese marcado ya no ocurre. Al cargar, también se reubica `generation_fingerprint.video_path`. Tras reabrir S01E04, la comprobación dejó 113 generadas y 1 desactualizada: la línea cuyo texto sí difiere.
 
 Antes de este cambio, la misma apertura mostraba 113 generadas y 1 desactualizada. Esa única línea sí tenía una diferencia real de texto.
 
@@ -40,16 +42,15 @@ Si guardas el proyecto mientras la GUI muestra los 114 como desactualizados, ese
 
 ## Solución
 
-Al cargar el proyecto, reubicar también `generation_fingerprint.video_path` con la misma regla que el vídeo del episodio. Así el fingerprint y la ruta actual apuntan al archivo local, y la comparación deja de tratar el cambio de máquina como un clip desactualizado.
+Al cargar el proyecto, se reubica también `generation_fingerprint.video_path` con la misma regla que el vídeo del episodio. El fingerprint y la ruta actual apuntan al archivo local, y un cambio de máquina no marca el clip como desactualizado.
 
-Al guardar, escribir esa ruta del fingerprint de forma relativa, igual que el resto de rutas del proyecto.
+Al guardar, esa ruta del fingerprint se escribe relativa, igual que el resto de rutas del proyecto.
 
-La línea cuyo texto sí cambió debe seguir apareciendo como desactualizada. Las otras 113 deben volver a generadas al reabrir el proyecto.
+La línea cuyo texto sí cambió sigue apareciendo como desactualizada. Las otras 113 vuelven a generadas al reabrir el proyecto.
 
 ## Cómo comprobarlo
 
-1. Cierra la GUI sin guardar el proyecto.
-2. Arranca de nuevo con `./run_gui.sh`.
-3. Abre otra vez el JSON de S01E04.
-4. La cabecera debe volver a mostrar las generadas y solo la desactualizada real.
-5. Selecciona un clip generado. No debe aparecer una diferencia de ruta de vídeo.
+1. Arranca la GUI con `./run_gui.sh`.
+2. Abre el JSON de S01E04.
+3. La cabecera debe mostrar las generadas y solo la desactualizada real.
+4. Selecciona un clip generado. No debe aparecer una diferencia de ruta de vídeo.

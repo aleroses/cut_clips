@@ -92,6 +92,8 @@ Put a series in `data/Serie/SxxExx/` and a movie in `data/Pelicula/`. The reposi
 
 A series writes `series_manifest.json` in the parent of the episode, for example `data/Serie/`. If the episode folder is named `data`, or its parent is the project root, the file stays inside the episode folder. It is never written in the project root. A movie does not read or write that file, in any folder.
 
+Keep the `.anki-project.json` in the episode folder with the video, subtitles, and `output_files/`. Saving writes those paths relative to the JSON. Opening an older project relocates missing absolute paths to that folder. See [docs/portable-project-paths.md](docs/portable-project-paths.md).
+
 ## 0. Inspect Media (recommended first step)
 
 Before extracting subtitles manually, analyze the video file:

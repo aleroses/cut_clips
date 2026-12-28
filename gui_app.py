@@ -848,11 +848,10 @@ class MainWindow(QMainWindow):
         try:
             project = load_project(path)
             state = load_gui_state_from_project(project)
+            self._apply_loaded_project_state(state, path)
         except Exception as e:
             QMessageBox.critical(self, "Error al abrir proyecto", str(e))
             return
-
-        self._apply_loaded_project_state(state, path)
 
     def _reset_gui_for_project_load(self):
         """Limpia estado editable antes de aplicar un proyecto JSON (sin destruir mpv)."""
@@ -3677,6 +3676,9 @@ class MainWindow(QMainWindow):
     def _bump_series_manifest(self, sequence_number: int) -> None:
         series_dir = self._series_dir()
         if not series_dir:
+            return
+        series_parent = os.path.dirname(os.path.abspath(series_dir))
+        if not os.path.isdir(series_dir) and not os.path.isdir(series_parent):
             return
         write_series_manifest(
             series_dir,

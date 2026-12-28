@@ -8,6 +8,7 @@ import tempfile
 from typing import Any
 
 from persistence.models import Project, SCHEMA_VERSION
+from persistence.project_paths import portable_project_dict, resolve_project_paths
 
 
 def project_to_dict(project: Project) -> dict[str, Any]:
@@ -20,8 +21,8 @@ def project_from_dict(data: dict[str, Any]) -> Project:
 
 def save_project(project: Project, path: str) -> None:
     """Guarda el proyecto en JSON (escritura atómica)."""
-    data = project.to_dict()
     directory = os.path.dirname(os.path.abspath(path))
+    data = portable_project_dict(project.to_dict(), directory or os.path.abspath("."))
     if directory:
         os.makedirs(directory, exist_ok=True)
 
@@ -45,6 +46,7 @@ def load_project(path: str) -> Project:
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     project = Project.from_dict(data)
+    resolve_project_paths(project, path)
     project.modified = False
     return project
 

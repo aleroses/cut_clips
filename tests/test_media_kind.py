@@ -178,7 +178,9 @@ def test_load_gui_state_from_legacy_json_keeps_series_and_clip_path(tmp_path):
     state = load_gui_state_from_project(project)
     assert state.media_kind == "series"
     assert project.episodes[0].episode_label == "S01-Ep01"
-    assert project.episodes[0].clips[0].video_path == clip_path
+    assert project.episodes[0].clips[0].video_path == os.path.abspath(
+        os.path.join(tmp_path, clip_path)
+    )
 
 
 def test_load_gui_state_round_trip_movie(tmp_path):
